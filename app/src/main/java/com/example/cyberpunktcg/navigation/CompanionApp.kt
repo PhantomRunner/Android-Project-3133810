@@ -2,6 +2,7 @@ package com.example.cyberpunktcg.navigation
 
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -98,7 +99,11 @@ internal fun CompanionApp(
     Scaffold(
         topBar = {
             AppTopBar(
-                titleResId = currentDestination.titleResId,
+                titleResId = if (currentDestination == AppDestination.Home) {
+                    R.string.app_short_name
+                } else {
+                    currentDestination.titleResId
+                },
                 showBackButton = currentDestination != currentDestination.mainTab,
                 onBackClick = onBack,
             )
@@ -121,7 +126,8 @@ internal fun CompanionApp(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .consumeWindowInsets(innerPadding),
+                .consumeWindowInsets(innerPadding)
+                .imePadding(),
         )
     }
 }

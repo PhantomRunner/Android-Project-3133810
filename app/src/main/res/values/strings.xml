@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Cyberpunk TCG Companion</string>
+    <string name="app_short_name">Cyberpunk TCG</string>
     <string name="home">Home</string>
+    <string name="nav_cards">Cards</string>
+    <string name="nav_scan">Scan</string>
+    <string name="nav_decks">Decks</string>
     <string name="home_total_cards">Total cards</string>
     <string name="home_unique_cards">Unique cards</string>
     <string name="home_owned_editions">Owned editions</string>
