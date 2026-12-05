@@ -88,7 +88,6 @@ internal fun AppNavHost(
                 statistics = statistics,
                 onRetryStatistics = home::retry,
                 onBrowseCollection = { onTabSelected(AppDestination.Collection) },
-                onOpenDecks = { onTabSelected(AppDestination.Decks) },
                 onViewAllDecks = onViewAllDecks,
                 onOpenDeck = { deckId ->
                     onViewAllDecks()
