@@ -1,12 +1,13 @@
 package com.example.cyberpunktcg.ui.collection
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -35,25 +36,36 @@ internal fun CollectionScreen(
     onRetry: () -> Unit,
 ) {
     val grids = rememberSaveableStateHolder()
+    val segmentColors = SegmentedButtonDefaults.colors(
+        activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
+        activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        activeBorderColor = MaterialTheme.colorScheme.outlineVariant,
+        inactiveContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        inactiveBorderColor = MaterialTheme.colorScheme.outlineVariant,
+    )
     Column(modifier = Modifier.fillMaxSize()) {
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)) {
             SegmentedButton(
                 selected = !ownedOnly,
                 onClick = { onOwnedOnlyChange(false) },
                 shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                colors = segmentColors,
             ) { Text(stringResource(R.string.collection_all_cards)) }
             SegmentedButton(
                 selected = ownedOnly,
                 onClick = { onOwnedOnlyChange(true) },
                 shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                colors = segmentColors,
             ) { Text(stringResource(R.string.collection_owned)) }
         }
-        grids.SaveableStateProvider(ownedOnly) {
-            if (ownedOnly) {
-                OwnedCards(state, browser, onOpenPrinting, onChangeQuantity, onRetry)
-            } else {
-                CatalogBrowser(state, browser, onRetry) { printing, _ ->
-                    OwnedQuantityControls(printing, onChangeQuantity)
+        Box(Modifier.weight(1f)) {
+            grids.SaveableStateProvider(ownedOnly) {
+                if (ownedOnly) {
+                    OwnedCards(state, browser, onOpenPrinting, onChangeQuantity, onRetry)
+                } else {
+                    CatalogBrowser(state, browser, onRetry) { printing, _ ->
+                        OwnedQuantityControls(printing, onChangeQuantity)
+                    }
                 }
             }
         }
@@ -92,7 +104,7 @@ private fun OwnedCards(
     val keyboard = LocalSoftwareKeyboardController.current
     Column(modifier = Modifier.fillMaxSize()) {
         if (state.saveFailed) {
-            QuantitySaveError(Modifier.padding(horizontal = 16.dp))
+            QuantitySaveError(Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp))
         }
         CardBrowser(
             cards = visible,
@@ -104,15 +116,18 @@ private fun OwnedCards(
             onSortFieldChange = browser::setSortField,
             onSortDirectionChange = browser::setSortDirection,
         ) { printing ->
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                CollectionCardPreview(printing, onClick = {
+            CollectionCardPreview(
+                printing = printing,
+                onClick = {
                     keyboard?.hide()
                     focusManager.clearFocus()
                     onOpenPrinting(printing.printing.id)
-                })
-                PrintingLabel(printing)
-                OwnedQuantityControls(printing, onChangeQuantity)
-            }
+                },
+                footer = {
+                    PrintingLabel(printing)
+                    OwnedQuantityControls(printing, onChangeQuantity)
+                },
+            )
         }
     }
 }

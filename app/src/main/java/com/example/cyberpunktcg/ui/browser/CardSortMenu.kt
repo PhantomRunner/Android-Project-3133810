@@ -2,11 +2,10 @@ package com.example.cyberpunktcg.ui.browser
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,7 +21,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import com.example.cyberpunktcg.R
 
 @Composable
@@ -37,22 +35,22 @@ internal fun CardSortMenu(
     val keyboardController = LocalSoftwareKeyboardController.current
 
     Box {
-        OutlinedButton(
+        AssistChip(
             onClick = {
                 keyboardController?.hide()
                 focusManager.clearFocus()
                 expanded = true
             },
-            contentPadding = PaddingValues(8.dp),
-        ) {
-            Text(
-                stringResource(
-                    R.string.collection_sort,
-                    stringResource(field.labelResId),
-                    if (direction == SortDirection.ASCENDING) "↑" else "↓",
-                ),
-            )
-        }
+            label = {
+                Text(
+                    stringResource(
+                        R.string.collection_sort,
+                        stringResource(field.labelResId),
+                        if (direction == SortDirection.ASCENDING) "↑" else "↓",
+                    ),
+                )
+            },
+        )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             CardSortField.entries.forEach { option ->
                 DropdownMenuItem(

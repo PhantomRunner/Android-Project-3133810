@@ -1,7 +1,6 @@
 package com.example.cyberpunktcg.ui.browser
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,32 +12,35 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.cyberpunktcg.R
 import com.example.cyberpunktcg.data.model.CardColor
@@ -64,6 +66,9 @@ internal fun <T> CardBrowser(
     val gridState = rememberLazyGridState()
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
+    val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val filterCount = state.selectedTypes.size + state.selectedColors.size
+    var showFilters by remember { mutableStateOf(false) }
 
     // remember keeps the comparison value across recompositions of the current grid.
     var previousState by remember { mutableStateOf(state) }
@@ -76,13 +81,12 @@ internal fun <T> CardBrowser(
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(start = 16.dp, top = 8.dp, end = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.fillMaxSize().padding(top = 8.dp),
     ) {
         OutlinedTextField(
             value = state.query,
             onValueChange = onQueryChange,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
             label = { Text(stringResource(R.string.search_by_name)) },
             trailingIcon = {
                 if (state.query.isNotEmpty()) {
@@ -92,6 +96,11 @@ internal fun <T> CardBrowser(
                 }
             },
             singleLine = true,
+            shape = MaterialTheme.shapes.medium,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            ),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = {
                 keyboardController?.hide()
@@ -99,20 +108,23 @@ internal fun <T> CardBrowser(
             }),
         )
         FlowRow(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
             itemVerticalAlignment = Alignment.CenterVertically,
-            maxItemsInEachRow = 3,
         ) {
-            TypeFilterMenu(
-                selectedTypes = state.selectedTypes,
-                availableTypes = availableTypes,
-                onTypesChange = onTypesChange,
-            )
-            ColorFilterMenu(
-                selectedColors = state.selectedColors,
-                onColorsChange = onColorsChange,
+            FilterChip(
+                selected = filterCount > 0,
+                onClick = {
+                    keyboardController?.hide()
+                    focusManager.clearFocus()
+                    showFilters = true
+                },
+                label = {
+                    Text(
+                        if (filterCount == 0) stringResource(R.string.browser_filters)
+                        else stringResource(R.string.browser_filters_count, filterCount),
+                    )
+                },
             )
             CardSortMenu(
                 field = state.sortField,
@@ -122,10 +134,10 @@ internal fun <T> CardBrowser(
             )
         }
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(128.dp),
+            columns = GridCells.Adaptive(132.dp * fontScale),
             modifier = Modifier.weight(1f).fillMaxWidth(),
             state = gridState,
-            contentPadding = PaddingValues(vertical = 8.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -134,99 +146,117 @@ internal fun <T> CardBrowser(
             }
             if (cards.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    Text(stringResource(R.string.no_cards_found))
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.no_cards_found),
+                            style = MaterialTheme.typography.titleMedium,
+                            textAlign = TextAlign.Center,
+                        )
+                        if (state.query.isNotEmpty() || filterCount > 0) {
+                            TextButton(onClick = {
+                                onQueryChange("")
+                                onTypesChange(emptySet())
+                                onColorsChange(emptySet())
+                            }) { Text(stringResource(R.string.browser_reset_search)) }
+                        }
+                    }
                 }
             }
             items(cards, key = itemKey) { card -> cardContent(card) }
         }
     }
+    if (showFilters) {
+        BrowserFilters(
+            state = state,
+            availableTypes = availableTypes,
+            onTypesChange = onTypesChange,
+            onColorsChange = onColorsChange,
+            onDismiss = { showFilters = false },
+        )
+    }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TypeFilterMenu(
-    selectedTypes: Set<CardType>,
+private fun BrowserFilters(
+    state: CardBrowserState,
     availableTypes: List<CardType>,
     onTypesChange: (Set<CardType>) -> Unit,
+    onColorsChange: (Set<CardColor>) -> Unit,
+    onDismiss: () -> Unit,
 ) {
-    // The open menu is temporary UI state and resets when this menu leaves the screen.
-    var expanded by remember { mutableStateOf(false) }
-    val focusManager = LocalFocusManager.current
-    val keyboardController = LocalSoftwareKeyboardController.current
-
-    Box {
-        OutlinedButton(
-            onClick = {
-                keyboardController?.hide()
-                focusManager.clearFocus()
-                expanded = true
-            },
-            contentPadding = PaddingValues(8.dp),
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            val summary = if (selectedTypes.isEmpty()) stringResource(R.string.all_filter_options)
-                else selectedTypes.size.toString()
-            Text(stringResource(R.string.card_types_filter, summary))
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.all_card_types)) },
-                onClick = { onTypesChange(emptySet()) },
+            Text(
+                stringResource(R.string.browser_filters),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() },
             )
-            availableTypes.forEach { type ->
-                val selected = type in selectedTypes
-                DropdownMenuItem(
-                    text = { Text(stringResource(type.labelResId)) },
-                    modifier = Modifier.semantics {
-                        role = Role.Checkbox
-                        toggleableState = if (selected) ToggleableState.On else ToggleableState.Off
-                    },
-                    leadingIcon = { Checkbox(checked = selected, onCheckedChange = null) },
-                    onClick = {
-                        onTypesChange(if (selected) selectedTypes - type else selectedTypes + type)
-                    },
-                )
-            }
+            FilterOptions(
+                title = stringResource(R.string.browser_card_types),
+                options = availableTypes,
+                selection = state.selectedTypes,
+                onSelectionChange = onTypesChange,
+                label = { stringResource(it.labelResId) },
+            )
+            FilterOptions(
+                title = stringResource(R.string.browser_card_colors),
+                options = CardColor.entries,
+                selection = state.selectedColors,
+                onSelectionChange = onColorsChange,
+                label = { stringResource(it.labelResId) },
+            )
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.align(Alignment.End),
+            ) { Text(stringResource(R.string.browser_filters_done)) }
         }
     }
 }
 
 @Composable
-private fun ColorFilterMenu(
-    selectedColors: Set<CardColor>,
-    onColorsChange: (Set<CardColor>) -> Unit,
+private fun <T> FilterOptions(
+    title: String,
+    options: List<T>,
+    selection: Set<T>,
+    onSelectionChange: (Set<T>) -> Unit,
+    label: @Composable (T) -> String,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    val focusManager = LocalFocusManager.current
-    val keyboardController = LocalSoftwareKeyboardController.current
-
-    Box {
-        OutlinedButton(
-            onClick = {
-                keyboardController?.hide()
-                focusManager.clearFocus()
-                expanded = true
-            },
-            contentPadding = PaddingValues(8.dp),
+    Column {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.semantics { heading() },
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            val summary = if (selectedColors.isEmpty()) stringResource(R.string.all_filter_options)
-                else selectedColors.size.toString()
-            Text(stringResource(R.string.card_colors_filter, summary))
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.all_card_colors)) },
-                onClick = { onColorsChange(emptySet()) },
+            FilterChip(
+                selected = selection.isEmpty(),
+                onClick = { onSelectionChange(emptySet()) },
+                label = { Text(stringResource(R.string.all_filter_options)) },
             )
-            CardColor.entries.forEach { color ->
-                val selected = color in selectedColors
-                DropdownMenuItem(
-                    text = { Text(stringResource(color.labelResId)) },
-                    modifier = Modifier.semantics {
-                        role = Role.Checkbox
-                        toggleableState = if (selected) ToggleableState.On else ToggleableState.Off
-                    },
-                    leadingIcon = { Checkbox(checked = selected, onCheckedChange = null) },
+            options.forEach { option ->
+                val selected = option in selection
+                FilterChip(
+                    selected = selected,
+                    label = { Text(label(option)) },
                     onClick = {
-                        onColorsChange(if (selected) selectedColors - color else selectedColors + color)
+                        onSelectionChange(if (selected) selection - option else selection + option)
                     },
                 )
             }

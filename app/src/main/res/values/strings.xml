@@ -40,11 +40,13 @@
     <string name="search_by_name">Search by name</string>
     <string name="clear_search">Clear</string>
     <string name="no_cards_found">No cards found</string>
-    <string name="card_types_filter">Types: %1$s</string>
-    <string name="card_colors_filter">Colors: %1$s</string>
+    <string name="browser_filters">Filters</string>
+    <string name="browser_filters_count">Filters (%1$d)</string>
+    <string name="browser_card_types">Card type</string>
+    <string name="browser_card_colors">Card color</string>
+    <string name="browser_filters_done">Done</string>
+    <string name="browser_reset_search">Clear search and filters</string>
     <string name="all_filter_options">All</string>
-    <string name="all_card_types">All types</string>
-    <string name="all_card_colors">All colors</string>
     <string name="collection_sort">Sort: %1$s %2$s</string>
     <string name="sort_name">Name</string>
     <string name="sort_cost">Cost</string>
@@ -118,6 +120,9 @@
     <string name="back">Back</string>
     <string name="screen_placeholder">Screen placeholder</string>
     <string name="card_not_found">Card not found</string>
+    <string name="card_rules">Rules text</string>
+    <string name="card_edition">Edition</string>
+    <string name="card_type_and_color">%1$s • %2$s</string>
     <string name="deck_storage_notice">Saved decks are stored on this device.</string>
     <string name="decks_loading">Loading cards and decks…</string>
     <string name="decks_load_failed">Could not load your cards and decks.</string>
