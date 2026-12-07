@@ -117,6 +117,7 @@
     <string name="card_details">Card Details</string>
     <string name="deck_editor">Deck Editor</string>
     <string name="deck_preview">Deck Preview</string>
+    <string name="preview_deck_action">Preview</string>
     <string name="back">Back</string>
     <string name="screen_placeholder">Screen placeholder</string>
     <string name="card_not_found">Card not found</string>
@@ -146,11 +147,9 @@
     <string name="save_draft">Save draft</string>
     <string name="draft_saved">Draft saved on this device.</string>
     <string name="unsaved_changes">Unsaved changes</string>
-    <string name="legend_slot">Legend slot %1$d</string>
     <string name="choose_legend">Choose Legend</string>
     <string name="select_legend">Select Legend</string>
     <string name="select_named_legend">Select %1$s as a Legend</string>
-    <string name="remove_legend">Remove Legend</string>
     <string name="remove_named_legend">Remove %1$s from Legends</string>
     <string name="legend_selection_hint">Choose up to three owned Legends with different names.</string>
     <string name="deck_no_owned_legends">Add Legends to your Collection to select them here.</string>
@@ -182,6 +181,7 @@
     <string name="no_legends_selected">No Legends selected.</string>
     <string name="unnamed_draft">Unnamed draft</string>
     <string name="share_deck">Share</string>
+    <string name="deck_actions">Actions for %1$s</string>
     <string name="share_named_deck">Share %1$s</string>
     <string name="deck_share_unavailable">No app is available to share this deck.</string>
     <string name="delete_deck">Delete</string>

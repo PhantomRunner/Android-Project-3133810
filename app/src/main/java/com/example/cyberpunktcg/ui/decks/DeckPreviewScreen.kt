@@ -12,19 +12,24 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.cyberpunktcg.R
 import com.example.cyberpunktcg.data.model.Card
@@ -62,49 +67,52 @@ internal fun DeckPreviewScreen(
         onShake = onShuffle,
     )
     val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        val contentWidth = maxWidth.coerceAtMost(820.dp)
         val spacing = 12.dp
-        val columnCount = ((maxWidth - 32.dp + spacing) / (150.dp * fontScale + spacing)).toInt().coerceAtLeast(1)
+        val columnCount = ((contentWidth - 40.dp + spacing) / (150.dp * fontScale + spacing)).toInt().coerceIn(1, 4)
         LazyVerticalGrid(
             columns = GridCells.Fixed(columnCount),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.widthIn(max = contentWidth).fillMaxSize(),
             state = rememberLazyGridState(),
-            contentPadding = PaddingValues(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(start = 20.dp, top = 16.dp, end = 20.dp, bottom = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(spacing),
+            verticalArrangement = Arrangement.spacedBy(spacing),
         ) {
             item(key = "preview_heading", span = { GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         if (deck.name.isBlank()) stringResource(R.string.unnamed_draft) else deck.name,
-                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.headlineSmall,
                     )
-                    Text(stringResource(R.string.deck_draft), style = MaterialTheme.typography.labelLarge)
-                    Text(stringResource(R.string.deck_preview_notice))
-                    Text(stringResource(when {
-                        !accelerometerAvailable -> R.string.shake_unavailable
-                        selectedMain.size < 2 -> R.string.shake_preview_needs_cards
-                        else -> R.string.shake_shuffle_preview
-                    }))
+                    PreviewNote(stringResource(R.string.deck_preview_notice))
+                    PreviewNote(
+                        stringResource(when {
+                            !accelerometerAvailable -> R.string.shake_unavailable
+                            selectedMain.size < 2 -> R.string.shake_preview_needs_cards
+                            else -> R.string.shake_shuffle_preview
+                        }),
+                    )
                 }
             }
             item(key = "legends_heading", span = { GridItemSpan(maxLineSpan) }) {
-                Text(stringResource(R.string.deck_legend_count, deck.legendIds.size), style = MaterialTheme.typography.titleMedium)
+                PreviewHeading(stringResource(R.string.deck_legend_count, deck.legendIds.size))
             }
             if (selectedLegends.isEmpty()) {
                 item(key = "no_legends", span = { GridItemSpan(maxLineSpan) }) {
-                    Text(stringResource(R.string.no_legends_selected))
+                    PreviewNote(stringResource(R.string.no_legends_selected))
                 }
             }
             items(selectedLegends, key = { "legend_${it.id}" }) { card ->
                 DeckPreviewCard(card, onOpenCard)
             }
             item(key = "main_heading", span = { GridItemSpan(maxLineSpan) }) {
-                Text(stringResource(R.string.deck_main_count, deck.mainCardCount), style = MaterialTheme.typography.titleMedium)
+                PreviewHeading(stringResource(R.string.deck_main_count, deck.mainCardCount))
             }
             if (selectedMain.isEmpty()) {
                 item(key = "no_main", span = { GridItemSpan(maxLineSpan) }) {
-                    Text(stringResource(R.string.no_main_cards))
+                    PreviewNote(stringResource(R.string.no_main_cards))
                 }
             }
             items(
@@ -125,7 +133,11 @@ internal fun DeckPreviewScreen(
                                 DeckPreviewCard(card, onOpenCard)
                                 Spacer(Modifier.weight(1f))
                                 Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.small) {
-                                    Text(stringResource(R.string.deck_card_copies, quantity), modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                                    Text(
+                                        stringResource(R.string.deck_card_copies, quantity),
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        style = MaterialTheme.typography.labelMedium,
+                                    )
                                 }
                             }
                         }
@@ -135,6 +147,19 @@ internal fun DeckPreviewScreen(
             }
         }
     }
+}
+
+@Composable
+private fun PreviewHeading(title: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Text(title, modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+@Composable
+private fun PreviewNote(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable

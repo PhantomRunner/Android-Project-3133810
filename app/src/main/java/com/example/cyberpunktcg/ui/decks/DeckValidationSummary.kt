@@ -2,14 +2,18 @@ package com.example.cyberpunktcg.ui.decks
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.cyberpunktcg.R
 import com.example.cyberpunktcg.data.model.Card
@@ -22,18 +26,57 @@ import com.example.cyberpunktcg.ui.components.cardStat
 // Displays the results calculated by the deck rules so this UI can focus on presenting them.
 @Composable
 internal fun DeckValidationSummary(validation: DeckValidation) {
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = colors.surfaceContainerLow,
+        shape = MaterialTheme.shapes.medium,
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.deck_ram_limits),
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleSmall,
+            )
             DeckAllowedColorsText(validation)
-            Text(stringResource(R.string.deck_ram_limits), style = MaterialTheme.typography.titleMedium)
-            CardColor.entries.forEach { color ->
-                Text(stringResource(R.string.deck_color_ram_limit, stringResource(color.labelResId), validation.ramLimits.getValue(color).cardStat()))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                CardColor.entries.forEach { color ->
+                    Text(
+                        stringResource(
+                            R.string.deck_color_ram_limit,
+                            stringResource(color.labelResId),
+                            validation.ramLimits.getValue(color).cardStat(),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
             }
-            Text(stringResource(R.string.deck_ram_explanation), style = MaterialTheme.typography.bodySmall)
-            Text(stringResource(R.string.deck_basic_checks), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.deck_legend_count, validation.legendCount))
-            Text(stringResource(R.string.deck_main_count_range, validation.mainCount))
-            Text(stringResource(R.string.deck_validation_scope), style = MaterialTheme.typography.bodySmall)
+            Text(
+                stringResource(R.string.deck_ram_explanation),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+            )
+            HorizontalDivider(color = colors.outlineVariant)
+            Text(
+                stringResource(R.string.deck_basic_checks),
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleSmall,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(stringResource(R.string.deck_legend_count, validation.legendCount), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.deck_main_count_range, validation.mainCount), style = MaterialTheme.typography.bodyMedium)
+            }
+            Text(
+                stringResource(R.string.deck_validation_scope),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+            )
             if (validation.hasLegendCountWarning) {
                 ValidationWarning(stringResource(R.string.deck_legend_count_warning, validation.legendCount))
             }
@@ -64,13 +107,14 @@ internal fun DeckValidationSummary(validation: DeckValidation) {
 
 @Composable
 internal fun DeckAllowedColorsText(validation: DeckValidation) {
-    if (validation.allowedColors.isEmpty()) {
-        Text(stringResource(R.string.deck_select_legend_colors))
+    val text = if (validation.allowedColors.isEmpty()) {
+        stringResource(R.string.deck_select_legend_colors)
     } else {
         val labels = CardColor.entries.filter { it in validation.allowedColors }
             .map { stringResource(it.labelResId) }.joinToString(", ")
-        Text(stringResource(R.string.deck_allowed_colors, labels))
+        stringResource(R.string.deck_allowed_colors, labels)
     }
+    Text(text, style = MaterialTheme.typography.bodyMedium)
 }
 
 @Composable
@@ -91,5 +135,5 @@ internal fun CardRamWarningText(warning: CardRamWarning) {
 
 @Composable
 private fun ValidationWarning(text: String) {
-    Text(text, color = MaterialTheme.colorScheme.error)
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
 }
