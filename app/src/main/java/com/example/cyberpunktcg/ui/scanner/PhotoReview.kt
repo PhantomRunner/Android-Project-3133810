@@ -2,7 +2,6 @@ package com.example.cyberpunktcg.ui.scanner
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -12,13 +11,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,6 +32,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.cyberpunktcg.R
@@ -50,6 +54,7 @@ internal fun PhotoReview(
     onRetry: () -> Unit,
     onRetryMatching: () -> Unit,
     onSelectCard: (String) -> Unit,
+    onFindManually: () -> Unit,
 ) {
     var bitmap by remember(photo) { mutableStateOf<Bitmap?>(null) }
     var isLoading by remember(photo) { mutableStateOf(true) }
@@ -67,68 +72,78 @@ internal fun PhotoReview(
 
     Column(modifier = Modifier.fillMaxSize()) {
         BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            val hasSuggestions = (matchState as? ScannerMatchState.Results)?.cards?.isNotEmpty() == true
-            val photoHeight = if (hasSuggestions) {
-                (maxHeight * 0.45f).coerceAtMost(280.dp)
-            } else {
-                (maxHeight * 0.65f).coerceAtMost(420.dp)
-            }
-            Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                Box(
-                    modifier = Modifier.fillMaxWidth().height(photoHeight)
-                        .background(MaterialTheme.colorScheme.surface),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    val image = bitmap
-                    when {
-                        isLoading -> CircularProgressIndicator()
-                        image != null -> Image(
-                            bitmap = image.asImageBitmap(),
-                            contentDescription = stringResource(R.string.camera_captured_photo),
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Fit,
-                        )
-                        else -> Text(
-                            stringResource(R.string.camera_photo_unavailable),
-                            modifier = Modifier.padding(16.dp),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                }
+            val photoHeight = (maxHeight * 0.46f).coerceIn(112.dp, 280.dp)
+            Column(
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().height(photoHeight),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        shape = MaterialTheme.shapes.large,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            val image = bitmap
+                            when {
+                                isLoading -> CircularProgressIndicator()
+                                image != null -> Image(
+                                    bitmap = image.asImageBitmap(),
+                                    contentDescription = stringResource(R.string.camera_captured_photo),
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Fit,
+                                )
+                                else -> Text(
+                                    stringResource(R.string.camera_photo_unavailable),
+                                    modifier = Modifier.padding(16.dp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
+                        }
+                    }
                     when (ocr) {
                         ScannerOcrState.Idle -> Unit
-                        ScannerOcrState.Reading -> Text(stringResource(R.string.scanner_ocr_reading))
-                        ScannerOcrState.Empty -> Text(stringResource(R.string.scanner_ocr_empty))
-                        ScannerOcrState.Failed -> {
+                        ScannerOcrState.Reading -> ScannerProgress(stringResource(R.string.scanner_ocr_reading))
+                        ScannerOcrState.Empty -> ScannerNote(stringResource(R.string.scanner_ocr_empty))
+                        ScannerOcrState.Failed -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
                                 stringResource(R.string.scanner_ocr_failed),
                                 color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodyMedium,
                             )
                             TextButton(onClick = onRetry) { Text(stringResource(R.string.camera_retry)) }
                         }
                         is ScannerOcrState.Recognized -> {
                             ScannerSuggestions(matchState, onRetryMatching, onSelectCard)
-                            Text(
-                                stringResource(R.string.scanner_ocr_result),
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            Text(ocr.text)
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                shape = MaterialTheme.shapes.medium,
+                            ) {
+                                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(
+                                        stringResource(R.string.scanner_ocr_result),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        modifier = Modifier.semantics { heading() },
+                                    )
+                                    Text(
+                                        ocr.text,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
         }
-        Button(
-            onClick = onRetake,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        ) {
-            Text(stringResource(R.string.camera_retake))
-        }
+        ScannerActions(stringResource(R.string.camera_retake), onRetake, onFindManually)
     }
 }
 
@@ -140,46 +155,58 @@ private fun ScannerSuggestions(
 ) {
     when (state) {
         ScannerMatchState.Idle -> Unit
-        ScannerMatchState.Searching -> Text(stringResource(R.string.scanner_matches_searching))
-        ScannerMatchState.CatalogMissing -> Text(stringResource(R.string.collection_catalog_missing))
-        ScannerMatchState.Failed -> {
+        ScannerMatchState.Searching -> ScannerProgress(stringResource(R.string.scanner_matches_searching))
+        ScannerMatchState.CatalogMissing -> ScannerNote(stringResource(R.string.collection_catalog_missing))
+        ScannerMatchState.Failed -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 stringResource(R.string.collection_catalog_failed),
                 color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
             )
             TextButton(onClick = onRetry) { Text(stringResource(R.string.collection_retry)) }
         }
         is ScannerMatchState.Results -> if (state.cards.isEmpty()) {
-            Text(stringResource(R.string.scanner_matches_empty))
+            ScannerNote(stringResource(R.string.scanner_matches_empty))
         } else {
-            Text(
-                stringResource(R.string.scanner_matches_title),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            state.cards.forEach { match ->
-                OutlinedCard(
-                    onClick = { onSelectCard(match.card.id) },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    stringResource(R.string.scanner_matches_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() },
+                )
+                state.cards.forEach { match ->
+                    Surface(
+                        onClick = { onSelectCard(match.card.id) },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shape = MaterialTheme.shapes.medium,
                     ) {
-                        CardArtworkFrame(
-                            path = match.editions.firstNotNullOfOrNull { it.printing.imagePath },
-                            color = match.card.color,
-                            modifier = Modifier.width(76.dp),
-                        )
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(match.card.name, style = MaterialTheme.typography.titleSmall)
-                            if (match.card.subtitle.isNotBlank()) Text(match.card.subtitle)
-                            if (match.isApproximate) {
-                                Text(
-                                    stringResource(R.string.scanner_match_possible),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            CardArtworkFrame(
+                                path = match.editions.firstNotNullOfOrNull { it.printing.imagePath },
+                                color = match.card.color,
+                                modifier = Modifier.width(52.dp),
+                            )
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(match.card.name, style = MaterialTheme.typography.titleSmall)
+                                if (match.card.subtitle.isNotBlank()) {
+                                    Text(
+                                        match.card.subtitle,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                if (match.isApproximate) {
+                                    Text(
+                                        stringResource(R.string.scanner_match_possible),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                             }
                         }
                     }
@@ -187,4 +214,22 @@ private fun ScannerSuggestions(
             }
         }
     }
+}
+
+@Composable
+private fun ScannerProgress(message: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+        ScannerNote(message)
+    }
+}
+
+@Composable
+private fun ScannerNote(message: String) {
+    Text(
+        message,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
 }

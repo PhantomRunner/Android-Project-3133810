@@ -14,9 +14,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -29,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -43,7 +47,11 @@ import kotlinx.coroutines.flow.StateFlow
 
 // Chooses between photo review, a permission or error message, and the live camera.
 @Composable
-internal fun ScannerScreen(viewModel: ScannerViewModel, light: StateFlow<LightSensorState>) {
+internal fun ScannerScreen(
+    viewModel: ScannerViewModel,
+    light: StateFlow<LightSensorState>,
+    onFindManually: () -> Unit,
+) {
     val context = LocalContext.current
     val activity = LocalActivity.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -98,11 +106,13 @@ internal fun ScannerScreen(viewModel: ScannerViewModel, light: StateFlow<LightSe
             onRetry = viewModel::retryRecognition,
             onRetryMatching = viewModel::retryMatching,
             onSelectCard = viewModel::selectSuggestedCard,
+            onFindManually = onFindManually,
         )
         !permissionGranted -> {
             ScannerMessage(
                 messageResId = R.string.camera_permission_message,
                 actionResId = if (needsSettings) R.string.camera_open_settings else R.string.camera_grant_access,
+                onFindManually = onFindManually,
                 onAction = {
                     if (needsSettings) {
                         context.startActivity(Intent(
@@ -121,26 +131,46 @@ internal fun ScannerScreen(viewModel: ScannerViewModel, light: StateFlow<LightSe
             } else R.string.camera_unavailable,
             actionResId = R.string.camera_retry,
             onAction = { cameraError = null },
+            onFindManually = onFindManually,
         )
         else -> CameraPreview(
             viewModel = viewModel,
             light = light,
             onError = { cameraError = it },
+            onFindManually = onFindManually,
             modifier = Modifier.fillMaxSize(),
         )
     }
 }
 
 @Composable
-private fun ScannerMessage(@StringRes messageResId: Int, @StringRes actionResId: Int, onAction: () -> Unit) {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(
-            modifier = Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(stringResource(messageResId), textAlign = TextAlign.Center)
-            Button(onClick = onAction) { Text(stringResource(actionResId)) }
+private fun ScannerMessage(
+    @StringRes messageResId: Int,
+    @StringRes actionResId: Int,
+    onAction: () -> Unit,
+    onFindManually: () -> Unit,
+) {
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState())
+                    .padding(20.dp).widthIn(max = 320.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_scanner),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(36.dp),
+                )
+                Text(
+                    stringResource(messageResId),
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
         }
+        ScannerActions(stringResource(actionResId), onAction, onFindManually)
     }
 }

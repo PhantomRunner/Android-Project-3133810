@@ -2,7 +2,6 @@ package com.example.cyberpunktcg.ui.scanner
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.cyberpunktcg.R
@@ -56,15 +54,7 @@ internal fun ScannerFlow(
         Box(Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding).imePadding()) {
             when (state) {
                 ManualAddState.Inactive -> savedViews.SaveableStateProvider("camera") {
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        Box(Modifier.weight(1f).fillMaxWidth()) {
-                            ScannerScreen(viewModel = scanner, light = light)
-                        }
-                        TextButton(
-                            onClick = scanner::findCardManually,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                        ) { Text(stringResource(R.string.scanner_find_manually)) }
-                    }
+                    ScannerScreen(viewModel = scanner, light = light, onFindManually = scanner::findCardManually)
                     scanner.uiState.selectedSuggestion?.let { suggestion ->
                         EditionPicker(
                             editions = suggestion.editions,

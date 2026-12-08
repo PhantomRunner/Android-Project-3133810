@@ -10,6 +10,7 @@ import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
@@ -17,10 +18,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,10 +31,18 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -59,9 +64,10 @@ internal fun CameraPreview(
     viewModel: ScannerViewModel,
     light: StateFlow<LightSensorState>,
     onError: (CameraPreviewError) -> Unit,
+    onFindManually: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val previewBackground = MaterialTheme.colorScheme.surface
+    val previewBackground = MaterialTheme.colorScheme.surfaceContainerLow
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val reportError by rememberUpdatedState(onError)
@@ -140,7 +146,10 @@ internal fun CameraPreview(
 
     Column(modifier = modifier) {
         Box(
-            modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds().background(previewBackground),
+            modifier = Modifier.weight(1f).fillMaxWidth()
+                .padding(start = 20.dp, top = 8.dp, end = 20.dp)
+                .clip(MaterialTheme.shapes.large)
+                .background(previewBackground),
             contentAlignment = Alignment.Center,
         ) {
             AndroidView(
@@ -148,54 +157,99 @@ internal fun CameraPreview(
                 modifier = Modifier.fillMaxSize(),
                 update = { it.setBackgroundColor(previewBackground.toArgb()) },
             )
-            if (!isStreaming) CircularProgressIndicator()
-        }
-        Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (lightState.isLowLight) Text(stringResource(R.string.camera_low_light))
-            if (state.hasCaptureError) Text(stringResource(R.string.camera_capture_failed))
-            Button(
-                enabled = isBound && isStreaming && !state.isPreparing && !state.isCapturing,
-                modifier = Modifier.fillMaxWidth(),
-                onClick = {
-                    scope.launch {
-                        val request = viewModel.beginCapture() ?: return@launch
-                        // The camera can stop while the ViewModel creates the output file.
-                        if (!isBound || !isStreaming ||
-                            !lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-                        ) {
-                            viewModel.cancelPendingCapture()
-                            return@launch
-                        }
-                        imageCapture.targetRotation = previewView.display?.rotation ?: Surface.ROTATION_0
-                        try {
-                            imageCapture.takePicture(
-                                ImageCapture.OutputFileOptions.Builder(request.file).build(),
-                                ContextCompat.getMainExecutor(context),
-                                object : ImageCapture.OnImageSavedCallback {
-                                    override fun onImageSaved(output: ImageCapture.OutputFileResults) {
-                                        viewModel.photoCaptured(request)
-                                    }
-                                    override fun onError(error: ImageCaptureException) {
-                                        Log.w("CameraPreview", "Unable to capture photograph", error)
-                                        viewModel.captureFailed(request)
-                                    }
-                                },
-                            )
-                        } catch (error: Exception) {
-                            Log.w("CameraPreview", "Unable to start image capture", error)
-                            viewModel.captureFailed(request)
-                        }
-                    }
-                },
-            ) {
-                if (state.isCapturing) {
-                    CircularProgressIndicator(modifier = Modifier.padding(end = 12.dp).size(20.dp), strokeWidth = 2.dp)
-                }
-                Text(stringResource(if (state.isCapturing) R.string.camera_taking_photo else R.string.camera_take_photo))
+            if (isStreaming) {
+                CardScanGuide(Modifier.fillMaxSize())
+            } else {
+                CircularProgressIndicator()
             }
         }
+        ScannerActions(
+            primaryLabel = stringResource(if (state.isCapturing) R.string.camera_taking_photo else R.string.camera_take_photo),
+            onFindManually = onFindManually,
+            enabled = isBound && isStreaming && !state.isPreparing && !state.isCapturing,
+            inProgress = state.isCapturing,
+            status = {
+                Column(
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    if (state.hasCaptureError) {
+                        Text(
+                            stringResource(R.string.camera_capture_failed),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    if (lightState.isLowLight || isStreaming && !state.hasCaptureError) {
+                        Text(
+                            stringResource(if (lightState.isLowLight) R.string.camera_low_light else R.string.camera_align_card),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+            },
+            onPrimaryAction = {
+                scope.launch {
+                    val request = viewModel.beginCapture() ?: return@launch
+                    // The camera can stop while the ViewModel creates the output file.
+                    if (!isBound || !isStreaming ||
+                        !lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                    ) {
+                        viewModel.cancelPendingCapture()
+                        return@launch
+                    }
+                    imageCapture.targetRotation = previewView.display?.rotation ?: Surface.ROTATION_0
+                    try {
+                        imageCapture.takePicture(
+                            ImageCapture.OutputFileOptions.Builder(request.file).build(),
+                            ContextCompat.getMainExecutor(context),
+                            object : ImageCapture.OnImageSavedCallback {
+                                override fun onImageSaved(output: ImageCapture.OutputFileResults) {
+                                    viewModel.photoCaptured(request)
+                                }
+                                override fun onError(error: ImageCaptureException) {
+                                    Log.w("CameraPreview", "Unable to capture photograph", error)
+                                    viewModel.captureFailed(request)
+                                }
+                            },
+                        )
+                    } catch (error: Exception) {
+                        Log.w("CameraPreview", "Unable to start image capture", error)
+                        viewModel.captureFailed(request)
+                    }
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun CardScanGuide(modifier: Modifier) {
+    Canvas(modifier) {
+        val ratio = 0.716f
+        val width = minOf(size.width * 0.76f, size.height * 0.8f * ratio)
+        val height = width / ratio
+        val left = (size.width - width) / 2
+        val right = left + width
+        val top = (size.height - height) / 2
+        val bottom = top + height
+        val corner = minOf(20.dp.toPx(), width / 4)
+        val brackets = Path().apply {
+            moveTo(left, top + corner)
+            lineTo(left, top)
+            lineTo(left + corner, top)
+            moveTo(right - corner, top)
+            lineTo(right, top)
+            lineTo(right, top + corner)
+            moveTo(right, bottom - corner)
+            lineTo(right, bottom)
+            lineTo(right - corner, bottom)
+            moveTo(left + corner, bottom)
+            lineTo(left, bottom)
+            lineTo(left, bottom - corner)
+        }
+        drawPath(brackets, Color.Black.copy(alpha = 0.7f), style = Stroke(5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(brackets, Color.White, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }

@@ -79,6 +79,7 @@
     <string name="camera_unavailable">Camera is unavailable. Please try again.</string>
     <string name="camera_retry">Retry</string>
     <string name="camera_take_photo">Take photo</string>
+    <string name="camera_align_card">Fit the card inside the guide.</string>
     <string name="camera_taking_photo">Taking photo…</string>
     <string name="camera_capture_failed">Could not take a photo. Please try again.</string>
     <string name="camera_captured_photo">Captured photo</string>
