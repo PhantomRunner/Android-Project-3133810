@@ -107,6 +107,7 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_auto">Auto</string>
+    <string name="theme_auto_description">Adjusts to the ambient light when available.</string>
     <string name="light_sensor_value">Ambient light: %1$.0f lx</string>
     <string name="light_sensor_waiting">Waiting for ambient light. Using the system theme.</string>
     <string name="light_sensor_unavailable">Ambient light sensor unavailable. Using the system theme.</string>
