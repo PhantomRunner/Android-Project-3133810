@@ -37,52 +37,66 @@ internal fun CardBrowserPreview(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = MaterialTheme.shapes.medium,
     ) {
-        Column {
-            Column(
-                modifier = Modifier.fillMaxWidth()
-                    .clickable(onClickLabel = actionLabel, role = Role.Button, onClick = onClick)
-                    .padding(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                CardArtworkFrame(imagePath, card.color, Modifier.fillMaxWidth())
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(
-                        card.name,
-                        style = MaterialTheme.typography.titleSmall,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (subtitle.isNotBlank()) {
-                        Text(
-                            subtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Text(
-                        stringResource(card.type.labelResId),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                CardBrowserStats(card, powerLabel, MaterialTheme.typography.labelMedium)
-                if (actionLabel != null) {
-                    Text(
-                        actionLabel,
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                }
-            }
-            if (footer != null) {
+        if (footer == null) {
+            CardBrowserPreviewBody(card, subtitle, imagePath, powerLabel, actionLabel, onClick)
+        } else {
+            Column {
+                CardBrowserPreviewBody(card, subtitle, imagePath, powerLabel, actionLabel, onClick)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Column(
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) { footer() }
             }
+        }
+    }
+}
+
+@Composable
+private fun CardBrowserPreviewBody(
+    card: BrowsableCard,
+    subtitle: String,
+    imagePath: String?,
+    powerLabel: String?,
+    actionLabel: String?,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .clickable(onClickLabel = actionLabel, role = Role.Button, onClick = onClick)
+            .padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        CardArtworkFrame(imagePath, card.color, Modifier.fillMaxWidth())
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(
+                card.name,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (subtitle.isNotBlank()) {
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Text(
+                stringResource(card.type.labelResId),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        CardBrowserStats(card, powerLabel, MaterialTheme.typography.labelMedium)
+        if (actionLabel != null) {
+            Text(
+                actionLabel,
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.labelLarge,
+            )
         }
     }
 }

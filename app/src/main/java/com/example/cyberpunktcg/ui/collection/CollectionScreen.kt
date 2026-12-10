@@ -98,8 +98,11 @@ private fun OwnedCards(
     }
 
     // Filter and sort by the shared card data, then show each owned printing separately.
-    val visible = browser.visibleCards(owned.values.map { it.first().card })
-        .flatMap { owned.getValue(it.id) }
+    val browserState = browser.uiState
+    val visible = remember(owned, browser, browserState) {
+        browser.visibleCards(owned.values.map { it.first().card })
+            .flatMap { owned.getValue(it.id) }
+    }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     Column(modifier = Modifier.fillMaxSize()) {
@@ -109,7 +112,7 @@ private fun OwnedCards(
         CardBrowser(
             cards = visible,
             itemKey = { it.printing.id },
-            state = browser.uiState,
+            state = browserState,
             onQueryChange = browser::setQuery,
             onTypesChange = browser::setSelectedTypes,
             onColorsChange = browser::setSelectedColors,

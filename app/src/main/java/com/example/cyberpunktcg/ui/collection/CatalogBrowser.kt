@@ -70,13 +70,17 @@ internal fun CatalogBrowser(
 
     // Group again only when the printings change. The chosen ID can restore the open picker.
     val byCard = remember(printings) { printings.groupBy { it.card.id } }
+    val browserState = browser.uiState
+    val visible = remember(byCard, browser, browserState) {
+        browser.visibleCards(byCard.values.map { it.first().card })
+    }
     var selectedCardId by rememberSaveable { mutableStateOf<String?>(null) }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     CardBrowser(
-        cards = browser.visibleCards(byCard.values.map { it.first().card }),
+        cards = visible,
         itemKey = CardEntity::id,
-        state = browser.uiState,
+        state = browserState,
         onQueryChange = browser::setQuery,
         onTypesChange = browser::setSelectedTypes,
         onColorsChange = browser::setSelectedColors,
