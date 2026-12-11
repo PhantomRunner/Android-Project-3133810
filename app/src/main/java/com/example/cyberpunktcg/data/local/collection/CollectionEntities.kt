@@ -64,6 +64,13 @@ internal data class OwnedPrintingEntity(
     val quantity: Int,
 )
 
+@Entity(tableName = "catalog_import")
+internal data class CatalogImportEntity(
+    val fingerprint: String,
+    val printingIds: List<String>,
+    @PrimaryKey val id: Int = 0,
+)
+
 // Room combines the printing, its card and set, and the user's quantity for the UI.
 internal data class CollectionPrinting(
     @Embedded val printing: CardPrintingEntity,
@@ -74,13 +81,12 @@ internal data class CollectionPrinting(
     val quantity: Int get() = owned?.quantity ?: 0
 }
 
-// Store a list of unit types as JSON in a single database column.
 internal class CollectionConverters {
     @TypeConverter
-    fun encodeUnitTypes(types: List<String>): String = JSONArray(types).toString()
+    fun encodeStrings(values: List<String>): String = JSONArray(values).toString()
 
     @TypeConverter
-    fun decodeUnitTypes(json: String): List<String> = JSONArray(json).let { types ->
-        List(types.length()) { types.getString(it) }
+    fun decodeStrings(json: String): List<String> = JSONArray(json).let { values ->
+        List(values.length()) { values.getString(it) }
     }
 }

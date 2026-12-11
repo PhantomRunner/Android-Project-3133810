@@ -1,9 +1,12 @@
 package com.example.cyberpunktcg.data.local.collection
 
+import android.database.sqlite.SQLiteConstraintException
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -14,10 +17,12 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(AndroidJUnit4::class)
 class CollectionDatabaseTest {
@@ -102,6 +107,69 @@ class CollectionDatabaseTest {
         openDatabase()
         val reopened = CollectionRepository(context, database.collectionDao())
         assertEquals(CollectionStatistics(2L, 1, 1), reopened.statistics.first())
+    }
+
+    @Test
+    fun bundledCatalogSharesAnImportAndSkipsWritesAfterReopen() = runBlocking {
+        val reads = AtomicInteger()
+        val readAsset = {
+            reads.incrementAndGet()
+            SAMPLE_CATALOG.encodeToByteArray()
+        }
+        val ids = setOf("paper", "foil")
+        val dao = database.collectionDao()
+        val results = coroutineScope {
+            List(3) { async(Dispatchers.Default) { dao.loadBundledCatalog(readAsset) } }.awaitAll()
+        }
+        assertEquals(List(3) { ids }, results)
+        assertEquals(1, reads.get())
+
+        database.close()
+        openDatabase()
+        database.openHelper.writableDatabase.execSQL(
+            """
+                CREATE TRIGGER reject_reimport BEFORE UPDATE ON cards
+                BEGIN SELECT RAISE(ABORT, 'Unexpected catalog reimport'); END
+            """.trimIndent(),
+        )
+        assertEquals(ids, database.collectionDao().loadBundledCatalog(readAsset))
+        assertEquals(2, reads.get())
+    }
+
+    @Test
+    fun failedBundledCatalogUpdateRollsBackAndCanBeRetried() = runBlocking {
+        val changedCatalog = SAMPLE_CATALOG.replace("Signal Coil", "Signal Relay")
+            .replace("\"foil\"", "\"holo\"")
+        database.collectionDao().apply {
+            loadBundledCatalog { SAMPLE_CATALOG.encodeToByteArray() }
+            changeQuantity("foil", 1)
+        }
+        database.close()
+        openDatabase()
+
+        val dao = database.collectionDao()
+        val sqlite = database.openHelper.writableDatabase
+        sqlite.execSQL(
+            """
+                CREATE TRIGGER reject_new_printing BEFORE INSERT ON card_printings
+                WHEN NEW.id = 'holo'
+                BEGIN SELECT RAISE(ABORT, 'Test import failure'); END
+            """.trimIndent(),
+        )
+        try {
+            dao.loadBundledCatalog { changedCatalog.encodeToByteArray() }
+            fail("A failed write must fail the bundled catalog import")
+        } catch (_: SQLiteConstraintException) {
+            val stored = dao.observePrintings().first()
+            assertEquals(setOf("paper", "foil"), stored.map { it.printing.id }.toSet())
+            assertEquals("Signal Coil", stored.first().card.name)
+        }
+
+        sqlite.execSQL("DROP TRIGGER reject_new_printing")
+        assertEquals(setOf("paper", "holo"), dao.loadBundledCatalog { changedCatalog.encodeToByteArray() })
+        val stored = dao.observePrintings().first().associateBy { it.printing.id }
+        assertEquals(1, stored.getValue("foil").quantity)
+        assertEquals("Signal Relay", stored.getValue("holo").card.name)
     }
 
     private companion object {

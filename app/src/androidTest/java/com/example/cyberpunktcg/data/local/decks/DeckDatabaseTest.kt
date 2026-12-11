@@ -1,5 +1,6 @@
 package com.example.cyberpunktcg.data.local.decks
 
+import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -70,30 +71,7 @@ class DeckDatabaseTest {
 
     @Test
     fun upgradingVersionOneKeepsTheExistingCollection() = runBlocking {
-        // Recreate the shipped schema, then let Room perform the normal upgrade on open.
-        val schema = instrumentation.context.assets.open("${CollectionDatabase::class.java.name}/1.json")
-            .bufferedReader().use { JSONObject(it.readText()).getJSONObject("database") }
-        context.openOrCreateDatabase(name, android.content.Context.MODE_PRIVATE, null).apply {
-            val entities = schema.getJSONArray("entities")
-            repeat(entities.length()) { index ->
-                val entity = entities.getJSONObject(index)
-                val tableName = entity.getString("tableName")
-                execSQL(entity.getString("createSql").replace("\${TABLE_NAME}", tableName))
-                entity.optJSONArray("indices")?.let { indices ->
-                    repeat(indices.length()) { indexPosition ->
-                        execSQL(indices.getJSONObject(indexPosition).getString("createSql").replace("\${TABLE_NAME}", tableName))
-                    }
-                }
-            }
-            val setup = schema.getJSONArray("setupQueries")
-            repeat(setup.length()) { execSQL(setup.getString(it)) }
-            execSQL("INSERT INTO cards VALUES ('main', 'Test Signal', '', 'GEAR', 'BLUE', NULL, 0, 1, '[]', NULL, NULL)")
-            execSQL("INSERT INTO card_sets VALUES ('test', 'Test Set', 'en')")
-            execSQL("INSERT INTO card_printings VALUES ('paper', 'main', 'test', '001', NULL, NULL, NULL)")
-            execSQL("INSERT INTO owned_printings VALUES ('paper', 2)")
-            version = 1
-            close()
-        }
+        createLegacyCollection(1)
         val db = open()
         val printing = db.collectionDao().observePrintings().first().single()
         assertEquals(2, printing.quantity)
@@ -102,6 +80,54 @@ class DeckDatabaseTest {
         assertTrue(repository.decks.first().isEmpty())
         repository.createDeck(Deck("after-upgrade", "Upgraded"))
         assertEquals("Upgraded", repository.decks.first().single().name)
+    }
+
+    @Test
+    fun upgradingVersionTwoKeepsOwnedPrintingsAndDecks() = runBlocking {
+        createLegacyCollection(2) {
+            execSQL("INSERT INTO decks VALUES ('saved', 'Version two deck', 1)")
+            execSQL("INSERT INTO deck_items VALUES ('saved', 'main', 2, 0)")
+        }
+
+        val db = open()
+        val dao = db.collectionDao()
+        assertEquals(2, dao.observePrintings().first().single().quantity)
+        assertEquals(
+            setOf("legend-paper", "main-paper", "main-foil"),
+            dao.loadBundledCatalog { SAMPLE_CATALOG.encodeToByteArray() },
+        )
+        assertEquals(2, dao.observePrintings().first().single { it.printing.id == "paper" }.quantity)
+        val repository = RoomDeckRepository(context, db)
+        assertEquals(
+            Deck("saved", "Version two deck", items = listOf(DeckItem("main", 2))),
+            repository.decks.first().single(),
+        )
+    }
+
+    private fun createLegacyCollection(schemaVersion: Int, addRows: SQLiteDatabase.() -> Unit = {}) {
+        val schema = instrumentation.context.assets.open("${CollectionDatabase::class.java.name}/$schemaVersion.json")
+            .bufferedReader().use { JSONObject(it.readText()).getJSONObject("database") }
+        context.openOrCreateDatabase(name, android.content.Context.MODE_PRIVATE, null).use { database ->
+            val entities = schema.getJSONArray("entities")
+            repeat(entities.length()) { index ->
+                val entity = entities.getJSONObject(index)
+                val tableName = entity.getString("tableName")
+                database.execSQL(entity.getString("createSql").replace("\${TABLE_NAME}", tableName))
+                entity.optJSONArray("indices")?.let { indices ->
+                    repeat(indices.length()) { indexPosition ->
+                        database.execSQL(indices.getJSONObject(indexPosition).getString("createSql").replace("\${TABLE_NAME}", tableName))
+                    }
+                }
+            }
+            val setup = schema.getJSONArray("setupQueries")
+            repeat(setup.length()) { database.execSQL(setup.getString(it)) }
+            database.execSQL("INSERT INTO cards VALUES ('main', 'Test Signal', '', 'GEAR', 'BLUE', NULL, 0, 1, '[]', NULL, NULL)")
+            database.execSQL("INSERT INTO card_sets VALUES ('test', 'Test Set', 'en')")
+            database.execSQL("INSERT INTO card_printings VALUES ('paper', 'main', 'test', '001', NULL, NULL, NULL)")
+            database.execSQL("INSERT INTO owned_printings VALUES ('paper', 2)")
+            database.addRows()
+            database.version = schemaVersion
+        }
     }
 
     private companion object {

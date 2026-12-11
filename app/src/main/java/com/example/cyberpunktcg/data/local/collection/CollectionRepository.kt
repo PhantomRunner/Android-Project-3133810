@@ -22,19 +22,15 @@ internal class CollectionRepository(
         .distinctUntilChanged()
         .flowOn(Dispatchers.Default)
 
-    // Read the asset on an IO dispatcher. The returned IDs identify the printings in this import.
-    suspend fun loadCatalog(): Set<String>? {
-        val catalog = withContext(Dispatchers.IO) {
+    suspend fun loadCatalog(): Set<String>? = withContext(Dispatchers.IO) {
+        dao.loadBundledCatalog {
             val input = try {
                 assets.open("$COLLECTION_ASSET_DIRECTORY/catalog.json")
             } catch (_: FileNotFoundException) {
-                return@withContext null
+                return@loadBundledCatalog null
             }
-            input.bufferedReader().use { parseCollectionCatalog(it.readText()) }
-        } ?: return null
-
-        dao.importCatalog(catalog)
-        return catalog.printings.map { it.id }.toSet()
+            input.use { it.readBytes() }
+        }
     }
 
     suspend fun changeQuantity(printingId: String, delta: Int): Boolean =
