@@ -1,5 +1,9 @@
 package com.example.cyberpunktcg.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,6 +42,13 @@ import com.example.cyberpunktcg.data.local.collection.CollectionRepository
 import com.example.cyberpunktcg.sensors.SensorsViewModel
 import kotlinx.coroutines.launch
 
+private const val TAB_FADE_DURATION_MILLIS = 180
+private const val SCREEN_FADE_DURATION_MILLIS = 700
+
+private val tabByRoute = AppDestination.entries
+    .filterNot { it == AppDestination.Scanner }
+    .associate { it.route to it.mainTab }
+
 // Connects each route to a screen and passes in the data and actions it needs.
 @Composable
 internal fun AppNavHost(
@@ -61,6 +72,8 @@ internal fun AppNavHost(
         navController = navController,
         startDestination = AppDestination.Home.route,
         modifier = modifier,
+        enterTransition = { fadeIn(animationSpec = tween(fadeDurationMillis())) },
+        exitTransition = { fadeOut(animationSpec = tween(fadeDurationMillis())) },
     ) {
         deckDestination(AppDestination.Home, decksViewModel) {
             val context = LocalContext.current.applicationContext
@@ -241,6 +254,16 @@ internal fun AppNavHost(
                 light = light,
             )
         }
+    }
+}
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.fadeDurationMillis(): Int {
+    val initialTab = tabByRoute[initialState.destination.route]
+    val targetTab = tabByRoute[targetState.destination.route]
+    return if (initialTab != null && targetTab != null && initialTab != targetTab) {
+        TAB_FADE_DURATION_MILLIS
+    } else {
+        SCREEN_FADE_DURATION_MILLIS
     }
 }
 
