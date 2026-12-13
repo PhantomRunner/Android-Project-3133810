@@ -19,13 +19,14 @@ import com.example.cyberpunktcg.ui.collection.CollectionReadError
 import com.example.cyberpunktcg.ui.collection.CollectionScreen
 import com.example.cyberpunktcg.ui.collection.CollectionViewModel
 
+// The collection list and its detail screen read the same data from Room.
 internal fun NavGraphBuilder.collectionDestinations(navController: NavController) {
     composable(AppDestination.Collection.route) { entry ->
         val collection: CollectionViewModel = viewModel()
         val browser: CardBrowserViewModel = viewModel()
-        // Turn the ViewModel's flow into Compose state while this screen is active.
+        // Watch Room while the screen is active. The grid updates when the data changes.
         val state by collection.state.collectAsStateWithLifecycle()
-        // The chosen tab is saved with this navigation entry.
+        // Remember whether the user picked All Cards or Owned.
         val ownedOnly by entry.savedStateHandle.getStateFlow(OWNED_ONLY, false).collectAsStateWithLifecycle()
         CollectionScreen(
             state = state,
@@ -38,7 +39,7 @@ internal fun NavGraphBuilder.collectionDestinations(navController: NavController
         )
     }
     composable(AppDestination.AddCollectionCards.route) { entry ->
-        // Tasks saved before All cards moved into Collection can still restore this route.
+        // Android may restore the old Add Cards route. Send it to All Cards inside Collection.
         LaunchedEffect(entry) {
             val collection = navController.getBackStackEntry(AppDestination.Collection.route)
             collection.savedStateHandle[OWNED_ONLY] = false
@@ -63,7 +64,7 @@ internal fun NavGraphBuilder.collectionDestinations(navController: NavController
 
 private const val OWNED_ONLY = "collection_owned_only"
 
-// Details use the collection screen's ViewModel so both see the same Room data.
+// Use the same ViewModel as the collection list so the details show the latest counts.
 @Composable
 private fun sharedCollectionViewModel(navController: NavController, entry: NavBackStackEntry): CollectionViewModel {
     val collectionEntry = remember(entry) { navController.getBackStackEntry(AppDestination.Collection.route) }

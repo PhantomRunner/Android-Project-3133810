@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.example.cyberpunktcg.R
 import com.example.cyberpunktcg.data.model.BrowsableCard
 
+// Share the card details between Collection and decks. Collection can add the edition details.
 @Composable
 internal fun CardDetailsContent(
     card: BrowsableCard,
@@ -35,6 +36,7 @@ internal fun CardDetailsContent(
     editionContent: @Composable (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
+    // Show the same details below the art on narrow screens and beside it on wide screens.
     val details: @Composable (Modifier) -> Unit = { modifier ->
         Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
             DetailPanel {
@@ -69,6 +71,7 @@ internal fun CardDetailsContent(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         BoxWithConstraints(Modifier.widthIn(max = 760.dp).fillMaxWidth()) {
+            // Put the details beside the artwork only when the screen has room for both.
             val wide = maxWidth >= 560.dp
             Column(
                 modifier = Modifier.fillMaxWidth(),

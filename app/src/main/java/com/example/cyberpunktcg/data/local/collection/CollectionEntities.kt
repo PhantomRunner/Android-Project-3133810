@@ -12,6 +12,7 @@ import com.example.cyberpunktcg.data.model.CardColor
 import com.example.cyberpunktcg.data.model.CardType
 import org.json.JSONArray
 
+// Keep one set of stats for a card, even when it has several editions.
 @Entity(tableName = "cards")
 internal data class CardEntity(
     @PrimaryKey override val id: String,
@@ -27,6 +28,7 @@ internal data class CardEntity(
     val powerLabel: String?,
 ) : BrowsableCard
 
+// Keep the set name used in the picker, along with its language from the catalog.
 @Entity(tableName = "card_sets")
 internal data class CardSetEntity(
     @PrimaryKey val id: String,
@@ -34,7 +36,7 @@ internal data class CardSetEntity(
     val language: String,
 )
 
-// A printing describes a specific edition of a card, including its set and artwork.
+// Save each edition's set, number and art path here.
 @Entity(
     tableName = "card_printings",
     foreignKeys = [
@@ -59,11 +61,13 @@ internal data class CardPrintingEntity(
         ForeignKey(entity = CardPrintingEntity::class, parentColumns = ["id"], childColumns = ["printingId"]),
     ],
 )
+// Count copies by edition so foil and standard copies can be tracked apart.
 internal data class OwnedPrintingEntity(
     @PrimaryKey val printingId: String,
     val quantity: Int,
 )
 
+// Save the hash and the list of edition IDs from the last catalog import.
 @Entity(tableName = "catalog_import")
 internal data class CatalogImportEntity(
     val fingerprint: String,
@@ -71,7 +75,7 @@ internal data class CatalogImportEntity(
     @PrimaryKey val id: Int = 0,
 )
 
-// Room combines the printing, its card and set, and the user's quantity for the UI.
+// Bring the edition, card, set and owned count together for the screen.
 internal data class CollectionPrinting(
     @Embedded val printing: CardPrintingEntity,
     @Relation(parentColumn = "cardId", entityColumn = "id") val card: CardEntity,
@@ -81,6 +85,7 @@ internal data class CollectionPrinting(
     val quantity: Int get() = owned?.quantity ?: 0
 }
 
+// Turn lists into JSON so Room can save them in one column.
 internal class CollectionConverters {
     @TypeConverter
     fun encodeStrings(values: List<String>): String = JSONArray(values).toString()

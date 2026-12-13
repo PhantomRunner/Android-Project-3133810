@@ -7,8 +7,10 @@ import androidx.room.Transaction
 import com.example.cyberpunktcg.data.model.Deck
 import kotlinx.coroutines.flow.Flow
 
+// The deck repository uses this DAO to read and save decks and their card lists.
 @Dao
 internal abstract class DeckDao {
+    // Read a deck with its two card lists. Return the oldest decks first.
     @Transaction
     @Query("SELECT * FROM decks ORDER BY createdAt, id")
     abstract fun observeDecks(): Flow<List<StoredDeck>>
@@ -16,11 +18,12 @@ internal abstract class DeckDao {
     @Insert
     abstract suspend fun createDeck(deck: DeckEntity)
 
-    // Save the name and replace both card lists in one transaction.
-    // Their stored positions let the app restore the same order after loading.
+    // Save the name and both card lists in one transaction.
+    // Keep each card's place so the lists open in the same order next time.
     @Transaction
     open suspend fun saveDeck(deck: Deck): Boolean {
         require(deck.name.isNotBlank() && deck.items.all { it.quantity > 0 })
+        // Stop if the deck is gone. An editor left open should not bring back its cards.
         if (updateName(deck.id, deck.name) == 0) return false
         deleteLegends(deck.id)
         deleteItems(deck.id)
@@ -29,7 +32,7 @@ internal abstract class DeckDao {
         return true
     }
 
-    // Room's foreign keys also remove the deck's Legend and Main entries.
+    // When a deck is deleted, Room also removes its Legend and Main entries.
     @Query("DELETE FROM decks WHERE id = :deckId")
     abstract suspend fun deleteDeck(deckId: String)
 

@@ -5,6 +5,7 @@ import com.example.cyberpunktcg.R
 import com.example.cyberpunktcg.data.model.CardColor
 import com.example.cyberpunktcg.data.model.CardType
 
+// Use string resources to show card types and colours in the app's language.
 @get:StringRes
 internal val CardType.labelResId: Int
     get() = when (this) {

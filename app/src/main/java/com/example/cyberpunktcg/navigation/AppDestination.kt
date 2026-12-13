@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import com.example.cyberpunktcg.R
 
 
+// Keep the routes and their titles together so the graph and bars use the same values.
 internal enum class AppDestination(val route: String, @get:StringRes val titleResId: Int) {
     Home("home", R.string.home),
     Collection("collection", R.string.collection),
@@ -19,7 +20,7 @@ internal enum class AppDestination(val route: String, @get:StringRes val titleRe
     DeckCardDetails("deck_card_details/{deckId}/{cardId}", R.string.card_details);
 
 
-    // Keep the parent tab highlighted when one of its detail screens is open.
+    // Keep a tab selected while one of its detail screens is open.
     val mainTab: AppDestination
         get() = when (this) {
             AddCollectionCards, CardDetails -> Collection
@@ -28,7 +29,7 @@ internal enum class AppDestination(val route: String, @get:StringRes val titleRe
         }
 }
 
-// Encode IDs used in routes so special characters stay inside a single argument.
+// Encode IDs so / does not split a route into another part.
 internal fun cardDetailsRoute(printingId: String): String {
     return "card_details/${Uri.encode(printingId)}"
 }

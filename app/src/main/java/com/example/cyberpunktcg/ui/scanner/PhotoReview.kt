@@ -45,6 +45,7 @@ import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+// Show the photo and results for this shot while the live preview is closed.
 @Composable
 internal fun PhotoReview(
     photo: File,
@@ -58,7 +59,7 @@ internal fun PhotoReview(
 ) {
     var bitmap by remember(photo) { mutableStateOf<Bitmap?>(null) }
     var isLoading by remember(photo) { mutableStateOf(true) }
-    // Decode for display off the UI thread when this photo enters the screen or changes.
+    // Load the photo off the main thread when it first appears or changes.
     LaunchedEffect(photo) {
         bitmap = withContext(Dispatchers.IO) {
             try {
@@ -106,6 +107,7 @@ internal fun PhotoReview(
                             }
                         }
                     }
+                    // Show the text from the photo even if the catalog search finds no cards.
                     when (ocr) {
                         ScannerOcrState.Idle -> Unit
                         ScannerOcrState.Reading -> ScannerProgress(stringResource(R.string.scanner_ocr_reading))
@@ -147,6 +149,7 @@ internal fun PhotoReview(
     }
 }
 
+// Retry the card search using the text we already have.
 @Composable
 private fun ScannerSuggestions(
     state: ScannerMatchState,

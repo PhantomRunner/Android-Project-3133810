@@ -10,7 +10,7 @@ import java.io.FileNotFoundException
 
 internal const val COLLECTION_ASSET_DIRECTORY = "collection"
 
-// Connects the bundled card catalog and Room to the features that use the collection.
+// Give Collection, Home and Scanner the same list of editions from Room.
 internal class CollectionRepository(
     context: Context,
     private val dao: CollectionDao = CollectionDatabase.get(context).collectionDao(),
@@ -18,10 +18,12 @@ internal class CollectionRepository(
     private val assets = context.applicationContext.assets
 
     val printings = dao.observePrintings()
+    // Count cards off the main thread. Send Home a new total only when the numbers change.
     val statistics = printings.map(::calculateCollectionStatistics)
         .distinctUntilChanged()
         .flowOn(Dispatchers.Default)
 
+    // Read the file off the main thread. Some builds may not include a catalog.
     suspend fun loadCatalog(): Set<String>? = withContext(Dispatchers.IO) {
         dao.loadBundledCatalog {
             val input = try {

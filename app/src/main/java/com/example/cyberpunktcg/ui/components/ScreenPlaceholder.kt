@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.cyberpunktcg.R
 
+// Let the message and any buttons scroll on small screens.
 @Composable
 internal fun ScreenPlaceholder(content: @Composable () -> Unit = {}) {
     Column(

@@ -46,7 +46,7 @@ import com.example.cyberpunktcg.sensors.ShakeEffect
 import com.example.cyberpunktcg.ui.components.DeckSummaryCard
 import kotlinx.coroutines.flow.Flow
 
-// Lists saved decks and asks for confirmation before sending a deletion request.
+// Open saved decks from this list. It also shows the create and delete dialogs.
 @Composable
 internal fun MyDecksScreen(
     decks: List<Deck>,
@@ -63,8 +63,9 @@ internal fun MyDecksScreen(
     var newDeckName by rememberSaveable { mutableStateOf("") }
     var pendingDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
 
+    // Use the latest list to find the deck by ID. If it is gone, close the delete prompt.
     val deckToDelete = decks.firstOrNull { it.id == pendingDeleteId }
-    // Pause the shortcut while a dialog is open so a shake cannot open a deck underneath it.
+    // Pause the shake shortcut while a dialog is open.
     ShakeEffect(
         events = shakeEvents,
         enabled = accelerometerAvailable && decks.isNotEmpty() && !showCreateDialog && deckToDelete == null,
@@ -136,6 +137,8 @@ internal fun MyDecksScreen(
     }
 
     if (showCreateDialog) {
+        // Close the name dialog when the name is filled in. Open the editor after the new deck
+        // is saved.
         val submitDeck = {
             if (newDeckName.isNotBlank()) {
                 val name = newDeckName

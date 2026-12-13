@@ -18,38 +18,49 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+// Tell the browser whether the catalog loaded, is missing or could not open.
 internal sealed interface CatalogStatus {
+    // Wait for the first load or a retry to finish.
     data object Loading : CatalogStatus
+    // The app was built without a catalog file.
     data object Missing : CatalogStatus
+    // Show Retry if the catalog did not load.
     data object Failed : CatalogStatus
+    // Keep these IDs so we can tell the current editions from old ones in Room.
     data class Ready(val printingIds: Set<String>) : CatalogStatus
 }
 
+// Scanner needs the edition rows to match text to a card.
 internal sealed interface ActiveCatalog {
+    // There is no catalog to search.
     data object Missing : ActiveCatalog
+    // Let the scanner retry if the catalog could not be read or loaded.
     data object Failed : ActiveCatalog
+    // All the current editions are ready for Scanner to search.
     data class Ready(val printings: List<CollectionPrinting>) : ActiveCatalog
 }
 
+// Keep the card list, the catalog load result and any save error separate.
 internal data class CollectionUiState(
     val printings: List<CollectionPrinting>? = null,
     val catalog: CatalogStatus = CatalogStatus.Loading,
     val readFailed: Boolean = false,
     val saveFailed: Boolean = false,
 ) {
-    // Keep the catalog view to the IDs from the current asset. Owned can still use older rows.
+    // All Cards uses IDs from the current file. Owned can still show older editions.
     fun activeCatalogPrintings(): List<CollectionPrinting>? {
         val readyCatalog = catalog as? CatalogStatus.Ready ?: return null
         val activePrintings = printings?.filter { it.printing.id in readyCatalog.printingIds } ?: return null
-        // Room can emit the imported rows after loadCatalog() returns.
+        // Wait for Room to send every new edition. The import can finish before the list
+        // updates.
         return activePrintings.takeIf { it.size == readyCatalog.printingIds.size }
     }
 }
 
-// Loads the catalog, observes stored printings and handles changes to owned quantities.
+// Collection and Scanner use the same code to load cards and change counts.
 internal class CollectionViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = CollectionRepository(application)
-    // The ViewModel updates the latest snapshot in MutableStateFlow. Screens get a read-only StateFlow.
+    // Give the screens read-only state so count changes go through the ViewModel.
     private val mutableState = MutableStateFlow(CollectionUiState())
     val state = mutableState.asStateFlow()
 
@@ -61,7 +72,7 @@ internal class CollectionViewModel(application: Application) : AndroidViewModel(
         retry()
     }
 
-    // Scanner matching waits until the catalog is ready, missing or failed to load.
+    // Wait until Scanner can use the catalog or show why it is not available.
     suspend fun awaitActiveCatalog(): ActiveCatalog = state.mapNotNull { snapshot ->
         when {
             snapshot.readFailed || snapshot.catalog == CatalogStatus.Failed -> ActiveCatalog.Failed
@@ -70,8 +81,9 @@ internal class CollectionViewModel(application: Application) : AndroidViewModel(
         }
     }.first()
 
+    // Restart only the work that stopped or failed.
     fun retry() {
-        // Watch Room separately from the import so stored cards can be read even without the asset.
+        // Keep reading Room even if the app has no catalog file.
         if (observeJob?.isActive != true) {
             mutableState.update { it.copy(readFailed = false) }
             observeJob = viewModelScope.launch {
@@ -86,6 +98,7 @@ internal class CollectionViewModel(application: Application) : AndroidViewModel(
         if (importJob?.isActive != true && mutableState.value.catalog !is CatalogStatus.Ready) {
             mutableState.update { it.copy(catalog = CatalogStatus.Loading) }
             importJob = viewModelScope.launch {
+                // If loading is cancelled, stop quietly without showing a load error.
                 val status = try {
                     val ids = repository.loadCatalog()
                     if (ids == null) CatalogStatus.Missing else CatalogStatus.Ready(ids)
@@ -100,7 +113,7 @@ internal class CollectionViewModel(application: Application) : AndroidViewModel(
         }
     }
 
-    // Queue taps in this ViewModel. Room sends the new quantities back through its flow after each write.
+    // Handle one tap at a time. Room sends the new count after each write.
     fun changeQuantity(printingId: String, delta: Int) {
         viewModelScope.launch {
             quantityChanges.withLock {
@@ -113,11 +126,13 @@ internal class CollectionViewModel(application: Application) : AndroidViewModel(
                     Log.w(TAG, "Could not update collection quantity", error)
                     true
                 }
+                // Set the error here. Room sends the new count.
                 mutableState.update { it.copy(saveFailed = failed) }
             }
         }
     }
 
+    // Use the same log tag when a read, import or count change fails.
     private companion object {
         const val TAG = "CollectionViewModel"
     }

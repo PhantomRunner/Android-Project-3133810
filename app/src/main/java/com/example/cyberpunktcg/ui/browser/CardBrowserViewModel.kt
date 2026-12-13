@@ -9,8 +9,8 @@ import com.example.cyberpunktcg.data.model.BrowsableCard
 import com.example.cyberpunktcg.data.model.CardColor
 import com.example.cyberpunktcg.data.model.CardType
 
-// Owns the search, filters and sort order for one browser. SavedStateHandle lets
-// Android restore those choices with the navigation entry if the process is recreated.
+// Keep one browser's settings here. Android can restore them with the screen through
+// SavedStateHandle.
 internal class CardBrowserViewModel(private val savedStateHandle: SavedStateHandle) : ViewModel() {
     var uiState by mutableStateOf(
         CardBrowserState(
@@ -33,7 +33,7 @@ internal class CardBrowserViewModel(private val savedStateHandle: SavedStateHand
     }
 
     fun setSelectedTypes(types: Set<CardType>) {
-        // Names remain meaningful if enum entries are reordered; ordinals do not.
+        // Save the option names so old settings still work if the order changes.
         savedStateHandle[TYPES] = ArrayList(types.map { it.name })
         uiState = uiState.copy(selectedTypes = types)
     }
@@ -53,11 +53,12 @@ internal class CardBrowserViewModel(private val savedStateHandle: SavedStateHand
         uiState = uiState.copy(sortDirection = direction)
     }
 
+    // Filter the list shown on the screen. Leave the original list as it is.
     fun <T : BrowsableCard> visibleCards(cards: List<T>): List<T> = sortCards(
         filterCards(cards, uiState), uiState.sortField, uiState.sortDirection,
     )
 
-    // Keep the existing keys; each navigation owner has a separate SavedStateHandle.
+    // Keep these keys. Each screen that owns a browser has its own SavedStateHandle.
     private companion object {
         const val QUERY = "collection_query"
         const val TYPES = "collection_types"

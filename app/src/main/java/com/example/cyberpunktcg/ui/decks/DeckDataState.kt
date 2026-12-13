@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.cyberpunktcg.R
 
+// Wait for decks and cards to load before showing Home or a deck screen.
 @Composable
 internal fun DeckDataState(model: DecksViewModel, content: @Composable () -> Unit) {
     if (model.isLoading || model.loadFailed) {

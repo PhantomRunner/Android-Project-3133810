@@ -5,13 +5,14 @@ import com.example.cyberpunktcg.data.model.CardType
 import org.json.JSONArray
 import org.json.JSONObject
 
+// Keep sets, cards and editions together until Room saves them.
 internal data class CollectionCatalog(
     val sets: List<CardSetEntity>,
     val cards: List<CardEntity>,
     val printings: List<CardPrintingEntity>,
 )
 
-// Turn the bundled JSON into the records Room can import.
+// Check the file version and make sure each edition points to a known card and set.
 internal fun parseCollectionCatalog(json: String): CollectionCatalog {
     val catalog = JSONObject(json)
     require(catalog.getInt("version") == 1) { "Unsupported collection catalog version" }
@@ -43,6 +44,7 @@ internal fun parseCollectionCatalog(json: String): CollectionCatalog {
             collectorNumber = printing.requiredString("collectorNumber"),
             variant = printing.optionalString("variant"),
             finish = printing.optionalString("finish"),
+            // Only accept art paths inside the card-images folder.
             imagePath = printing.optionalString("imagePath")?.also { path ->
                 require(path.startsWith("card-images/") && '\\' !in path &&
                     path.split('/').none { it.isBlank() || it == "." || it == ".." }) {
@@ -52,7 +54,7 @@ internal fun parseCollectionCatalog(json: String): CollectionCatalog {
         )
     }
 
-    // Check that IDs are unique and that every printing points to a known card and set.
+    // Stop the import if an ID is used twice or an edition points to a missing card or set.
     val setIds = sets.map { it.id }.toSet()
     val cardIds = cards.map { it.id }.toSet()
     require(setIds.size == sets.size && cardIds.size == cards.size &&
@@ -73,6 +75,7 @@ private fun JSONObject.requiredString(key: String): String = getString(key).also
 private fun JSONObject.optionalString(key: String): String? =
     if (isNull(key)) null else getString(key).takeIf { it.isNotBlank() }
 
+// Keep missing stats empty. A card can have a real stat of zero.
 private fun JSONObject.stat(key: String): Int? = if (isNull(key)) null else getInt(key).also {
     require(it >= 0) { "Negative catalog stat $key" }
 }

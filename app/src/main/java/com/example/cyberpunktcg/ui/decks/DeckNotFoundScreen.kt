@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.cyberpunktcg.R
 
+// The app may reopen a deck that was deleted. Give the user a way back to the list.
 @Composable
 internal fun DeckNotFoundScreen(onBackToDecks: () -> Unit) {
     Column(

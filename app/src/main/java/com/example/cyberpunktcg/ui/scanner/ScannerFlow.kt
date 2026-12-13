@@ -28,7 +28,7 @@ import com.example.cyberpunktcg.ui.collection.CollectionViewModel
 import com.example.cyberpunktcg.ui.collection.EditionPicker
 import kotlinx.coroutines.flow.StateFlow
 
-// Both scanner suggestions and manual browsing lead to a confirmation for one printing.
+// Manual search and photo results both ask the user to confirm an edition.
 @Composable
 internal fun ScannerFlow(
     scanner: ScannerViewModel,
@@ -38,8 +38,9 @@ internal fun ScannerFlow(
     onDone: () -> Unit,
 ) {
     val state = scanner.manualAddState
-    // Keep saveable UI state for camera and catalog while switching between steps.
+    // Keep the camera and catalog screen state when the user switches between them.
     val savedViews = rememberSaveableStateHolder()
+    // Back returns to the right step. Keep the confirmation open while a save runs.
     BackHandler(
         enabled = state == ManualAddState.Browsing || state is ManualAddState.Confirming,
         onBack = scanner::backFromManualAdd,
@@ -65,6 +66,7 @@ internal fun ScannerFlow(
                         }
                     }
                 }
+                // Use the Collection browser with a Select button instead of count buttons.
                 ManualAddState.Browsing -> savedViews.SaveableStateProvider("catalog") {
                     val browser: CardBrowserViewModel = viewModel()
                     val catalog by collection.state.collectAsStateWithLifecycle()

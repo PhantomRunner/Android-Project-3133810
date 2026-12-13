@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.cyberpunktcg.R
 
+// Give each bottom bar item an icon and, if needed, a short label.
 private data class NavigationTab(
     val destination: AppDestination,
     @get:DrawableRes val iconResId: Int,
@@ -59,6 +60,7 @@ private val navigationTabs = listOf(
     NavigationTab(AppDestination.Settings, R.drawable.ic_settings),
 )
 
+// Use the screen title and keep it clear of the status bar and camera cutout.
 @Composable
 internal fun AppTopBar(
     @StringRes titleResId: Int,
@@ -95,6 +97,7 @@ internal fun AppTopBar(
     }
 }
 
+// Give each item the same room and keep the bar from getting too wide.
 @Composable
 internal fun AppBottomBar(
     selectedTab: AppDestination,
@@ -113,6 +116,7 @@ internal fun AppBottomBar(
                     .widthIn(max = 600.dp)
                     .fillMaxWidth(),
             ) {
+                // Use short labels when larger text needs more room.
                 val compactLabels = maxWidth < 340.dp * LocalDensity.current.fontScale
                 Row(Modifier.fillMaxWidth().selectableGroup()) {
                     navigationTabs.forEach { tab ->
@@ -140,6 +144,7 @@ private fun BottomBarItem(
 ) {
     val colors = MaterialTheme.colorScheme
     val scanner = tab.destination == AppDestination.Scanner
+    // Scanner opens another Activity. Treat it as a button and the other items as tabs.
     val interaction = if (scanner) {
         Modifier.clickable(role = Role.Button, onClick = onClick)
     } else {

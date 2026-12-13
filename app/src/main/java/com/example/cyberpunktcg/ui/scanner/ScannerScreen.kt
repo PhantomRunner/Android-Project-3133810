@@ -45,7 +45,7 @@ import com.example.cyberpunktcg.R
 import com.example.cyberpunktcg.sensors.LightSensorState
 import kotlinx.coroutines.flow.StateFlow
 
-// Chooses between photo review, a permission or error message, and the live camera.
+// Show the camera only with permission, no camera error and no photo to review.
 @Composable
 internal fun ScannerScreen(
     viewModel: ScannerViewModel,
@@ -70,19 +70,21 @@ internal fun ScannerScreen(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
         permissionGranted = granted
+        // After a denial, offer Settings if Android does not ask us to explain the request.
         needsSettings = !granted && activity != null &&
             !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.CAMERA)
         cameraError = null
     }
 
-    // Ask for permission on the first visit if needed. The saved flag survives rotation.
+    // Ask once when Scanner opens. Remember that we asked if the phone rotates.
     LaunchedEffect(Unit) {
         if (!initialRequestMade) {
             initialRequestMade = true
             if (!permissionGranted) permissionLauncher.launch(Manifest.permission.CAMERA)
         }
     }
-    // Recheck permission when returning from Android Settings and remove the observer on exit.
+    // Check permission again on return from Settings. Remove the listener when this screen
+    // closes.
     DisposableEffect(lifecycleOwner, context) {
 
         val observer = LifecycleEventObserver { _, event ->
@@ -98,6 +100,7 @@ internal fun ScannerScreen(
     }
 
     when {
+        // A saved photo can still be shown even if the app no longer has camera permission.
         state.photoFile != null -> PhotoReview(
             photo = state.photoFile,
             ocr = state.ocr,
@@ -143,6 +146,7 @@ internal fun ScannerScreen(
     }
 }
 
+// Keep manual search available if camera access is blocked or the camera fails.
 @Composable
 private fun ScannerMessage(
     @StringRes messageResId: Int,

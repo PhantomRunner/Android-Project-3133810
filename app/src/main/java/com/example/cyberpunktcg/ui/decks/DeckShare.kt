@@ -8,7 +8,7 @@ import com.example.cyberpunktcg.R
 import com.example.cyberpunktcg.data.model.Card
 import com.example.cyberpunktcg.data.model.Deck
 
-// Pass a plain-text list to the Android share chooser so the user can pick where it goes.
+// Send the list to Android's share menu so the player can choose where it goes.
 internal fun shareDeck(context: Context, deck: Deck, findCard: (String) -> Card?) {
     val send = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
@@ -21,6 +21,7 @@ internal fun shareDeck(context: Context, deck: Deck, findCard: (String) -> Card?
     }
 }
 
+// List Legends and Main copies. Use the ID when a card name is missing.
 internal fun deckShareText(deck: Deck, findCard: (String) -> Card?): String = buildString {
     appendLine(deck.name)
     appendLine()
@@ -34,6 +35,7 @@ internal fun deckShareText(deck: Deck, findCard: (String) -> Card?): String = bu
     deck.items.forEach { item -> appendLine("${item.quantity} × ${sharedCardName(item.cardId, findCard)}") }
 }.trimEnd()
 
+// Add the subtitle to help tell cards with the same name apart.
 private fun sharedCardName(id: String, findCard: (String) -> Card?): String {
     val card = findCard(id) ?: return "Unknown card ($id)"
     return if (card.subtitle.isBlank()) card.name else "${card.name} — ${card.subtitle}"

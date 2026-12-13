@@ -1,12 +1,13 @@
 package com.example.cyberpunktcg.data.local.collection
 
+// Home shows how many copies, different cards and different editions the user owns.
 internal data class CollectionStatistics(
     val totalCards: Long,
     val uniqueCards: Int,
     val ownedEditions: Int,
 )
 
-// Home shows three counts: all owned copies, distinct cards, and distinct owned printings.
+// Count only owned editions. Two editions of one card still count as one different card.
 internal fun calculateCollectionStatistics(printings: List<CollectionPrinting>): CollectionStatistics {
     var totalCards = 0L
     val cardIds = mutableSetOf<String>()

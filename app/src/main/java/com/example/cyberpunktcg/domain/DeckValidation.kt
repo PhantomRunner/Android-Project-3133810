@@ -6,8 +6,10 @@ import com.example.cyberpunktcg.data.model.CardType
 import com.example.cyberpunktcg.data.model.Deck
 import com.example.cyberpunktcg.data.model.DeckItem
 
+// Show one warning for a name and subtitle, even when its copies have different IDs.
 internal data class CardCopyWarning(val name: String, val subtitle: String, val quantity: Int)
 
+// Keep the RAM a card needs and the RAM the deck has so the editor can show both.
 internal data class CardRamWarning(
     val cardId: String,
     val cardName: String,
@@ -16,8 +18,10 @@ internal data class CardRamWarning(
     val availableRam: Int,
 )
 
+// Show how many copies the deck needs and how many the player owns.
 internal data class CardOwnershipWarning(val cardName: String, val required: Int, val owned: Int)
 
+// Give the editor one list of checks for the current draft.
 internal data class DeckValidation(
     val legendCount: Int,
     val mainCount: Int,
@@ -39,11 +43,12 @@ internal data class DeckValidation(
             hasUnknownRam || ownershipWarnings.isNotEmpty()
 }
 
+// A Main card needs a selected Legend of the same colour.
 internal fun selectedLegendColors(deck: Deck, cards: List<Card>): Set<CardColor> {
     return cards.filter { it.type == CardType.LEGEND && it.id in deck.legendIds }.map { it.color }.toSet()
 }
 
-// The selected Legends supply RAM for their own color. An unknown value leaves that limit unknown.
+// Legends add RAM to their own colour. If one value is missing, that colour has no known total.
 internal fun calculateRamLimits(legends: List<Card>): Map<CardColor, Int?> {
     return CardColor.entries.associateWith { color ->
         val matching = legends.filter { it.type == CardType.LEGEND && it.color == color }
@@ -51,7 +56,7 @@ internal fun calculateRamLimits(legends: List<Card>): Map<CardColor, Int?> {
     }
 }
 
-// The copy limit groups cards by name and subtitle, even when their IDs differ.
+// Count cards with the same name and subtitle together, even if they have different IDs.
 internal fun countCardCopies(items: List<DeckItem>, cards: List<Card>, card: Card): Int {
     val matchingIds = cards.filter {
         it.type != CardType.LEGEND && it.name == card.name && it.subtitle == card.subtitle
@@ -59,8 +64,9 @@ internal fun countCardCopies(items: List<DeckItem>, cards: List<Card>, card: Car
     return items.filter { it.cardId in matchingIds }.sumOf { it.quantity }
 }
 
-// Calculate warnings from the current deck. The editor can still save an incomplete draft.
+// Find problems in the current deck. The player can still save it as a draft.
 internal fun validateDeck(deck: Deck, cards: List<Card>, ownedQuantities: Map<String, Int>? = null): DeckValidation {
+    // Find the cards by ID before checking rules that need their stats or types.
     val cardsById = cards.associateBy { it.id }
     val legends = deck.legendIds.mapNotNull { cardsById[it] }.filter { it.type == CardType.LEGEND }
     val mainCards = deck.items.mapNotNull { cardsById[it.cardId] }
@@ -76,6 +82,7 @@ internal fun validateDeck(deck: Deck, cards: List<Card>, ownedQuantities: Map<St
         if (quantity > 3) CardCopyWarning(card.name, card.subtitle, quantity) else null
     }
 
+    // Only compare RAM when both numbers are known. Show a separate warning for missing values.
     val ramWarnings = mainCards.mapNotNull { card ->
         val available = limits.getValue(card.color)
         if (card.ram != null && available != null && card.ram > available) {
@@ -95,6 +102,7 @@ internal fun validateDeck(deck: Deck, cards: List<Card>, ownedQuantities: Map<St
         ramWarnings = ramWarnings,
         hasUnknownRam = legends.any { it.ram == null } || mainCards.any { it.ram == null },
         ownershipWarnings = if (ownedQuantities == null) emptyList() else {
+            // Each Legend uses one owned copy. Main uses the number saved for each card.
             val required = deck.items.associate { it.cardId to it.quantity }.toMutableMap()
             deck.legendIds.forEach { id -> required[id] = (required[id] ?: 0) + 1 }
             required.mapNotNull { (id, count) ->

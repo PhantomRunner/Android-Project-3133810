@@ -8,9 +8,10 @@ import com.example.cyberpunktcg.data.model.Deck
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
+// Give the editor each card's details and total owned count.
 internal data class DeckCatalog(val cards: List<Card>, val ownedQuantities: Map<String, Int>)
 
-// The deck ViewModel uses this interface, so tests can supply their own data in place of Room.
+// This interface lets tests give the deck ViewModel their own data without Room.
 internal interface DeckRepository {
     val decks: Flow<List<Deck>>
     val catalog: Flow<DeckCatalog>
@@ -20,6 +21,7 @@ internal interface DeckRepository {
     suspend fun deleteDeck(deckId: String)
 }
 
+// Read saved decks from Room and get the editor's cards from the collection.
 internal class RoomDeckRepository(
     context: Context,
     database: CollectionDatabase = CollectionDatabase.get(context),
@@ -28,8 +30,8 @@ internal class RoomDeckRepository(
     private val dao = database.deckDao()
 
     override val decks = dao.observeDecks().map { decks -> decks.map { it.toDeck() } }
-    // Decks use card IDs, so combine owned copies from all printings of the same card.
-    // Use a printing with artwork for the preview when one is available.
+    // A deck uses one ID for all editions of a card. Pick an edition with art for the preview
+    // if there is one.
     override val catalog = collection.printings.map { printings ->
         val byCard = printings.groupBy { it.card.id }
         val cards = byCard.values.map { editions ->
@@ -42,6 +44,7 @@ internal class RoomDeckRepository(
                 imagePath = representative.printing.imagePath,
             )
         }
+        // Add up copies from every edition to see whether the player can use another copy.
         val quantities = byCard.mapValues { (_, editions) ->
             editions.sumOf { it.quantity.toLong() }.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         }
@@ -52,6 +55,8 @@ internal class RoomDeckRepository(
         collection.loadCatalog()
     }
 
+    // Set the time only when the deck is created. Renaming it should not make it look new on
+    // Home.
     override suspend fun createDeck(deck: Deck) {
         dao.createDeck(DeckEntity(deck.id, deck.name, System.currentTimeMillis()))
     }

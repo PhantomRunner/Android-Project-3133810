@@ -47,8 +47,8 @@ import com.example.cyberpunktcg.data.model.CardColor
 import com.example.cyberpunktcg.data.model.CardType
 import com.example.cyberpunktcg.ui.components.labelResId
 
-// Reuses the same controls and grid across screens. The caller owns the filters
-// and passes callbacks for changes, plus a composable for each result.
+// Collection and deck screens use the same grid and filters. Each screen supplies its own card
+// tiles and actions.
 @Composable
 internal fun <T> CardBrowser(
     cards: List<T>,
@@ -70,10 +70,11 @@ internal fun <T> CardBrowser(
     val filterCount = state.selectedTypes.size + state.selectedColors.size
     var showFilters by remember { mutableStateOf(false) }
 
-    // remember keeps the comparison value across recompositions of the current grid.
+    // Start with the current filters when the grid returns. That keeps the saved scroll
+    // position.
     var previousState by remember { mutableStateOf(state) }
     LaunchedEffect(state) {
-        // A change to the browser settings scrolls to the top. Returning can restore the old position.
+        // Scroll to the top after a change to the search, filters or sort.
         if (state != previousState) {
             previousState = state
             gridState.scrollToItem(0)
@@ -134,6 +135,7 @@ internal fun <T> CardBrowser(
             )
         }
         LazyVerticalGrid(
+            // Leave more room for each tile when the user has chosen larger text.
             columns = GridCells.Adaptive(132.dp * fontScale),
             modifier = Modifier.weight(1f).fillMaxWidth(),
             state = gridState,
@@ -166,6 +168,7 @@ internal fun <T> CardBrowser(
                     }
                 }
             }
+            // Use card IDs as keys so Compose can track the same tiles when they move.
             items(cards, key = itemKey) { card -> cardContent(card) }
         }
     }
@@ -180,6 +183,7 @@ internal fun <T> CardBrowser(
     }
 }
 
+// Apply each filter as soon as the user taps it in the sheet.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BrowserFilters(

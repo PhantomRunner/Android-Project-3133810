@@ -56,9 +56,10 @@ import com.example.cyberpunktcg.sensors.LightSensorState
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
+// Show one error when there is no rear camera and another when it cannot be used.
 internal enum class CameraPreviewError { NO_REAR_CAMERA, UNAVAILABLE }
 
-// Hosts the Android PreviewView in Compose and sends CameraX capture results to the ViewModel.
+// Show the CameraX preview in Compose and send the photo result to the ViewModel.
 @Composable
 internal fun CameraPreview(
     viewModel: ScannerViewModel,
@@ -70,11 +71,13 @@ internal fun CameraPreview(
     val previewBackground = MaterialTheme.colorScheme.surfaceContainerLow
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    // Use the latest error handler without setting up CameraX again.
     val reportError by rememberUpdatedState(onError)
     val state = viewModel.uiState
     val lightState by light.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
     val scope = rememberCoroutineScope()
     val previewDescription = stringResource(R.string.camera_preview)
+    // Keep the same PreviewView when Compose redraws. AndroidView lets us show it here.
     val previewView = remember(context) {
         PreviewView(context).apply {
             implementationMode = PreviewView.ImplementationMode.COMPATIBLE
@@ -88,8 +91,8 @@ internal fun CameraPreview(
     var isStreaming by remember(previewView) { mutableStateOf(false) }
     var isBound by remember(previewView) { mutableStateOf(false) }
 
-    // Set up CameraX once for this view and lifecycle. When the preview leaves composition,
-    // onDispose removes observers and releases the bound camera use cases.
+    // Set up CameraX once for this view and lifecycle.
+    // onDispose removes the listeners and stops the preview and capture.
     DisposableEffect(previewView, lifecycleOwner, viewModel) {
         val providerFuture = ProcessCameraProvider.getInstance(context)
         val preview = Preview.Builder().build()
@@ -112,6 +115,8 @@ internal fun CameraPreview(
         previewView.previewStreamState.observe(lifecycleOwner, streamObserver)
         providerFuture.addListener({
 
+            // CameraX may finish opening after the user leaves. Check that the view is still
+            // here before binding.
             if (!disposed) {
                 try {
                     val cameraProvider = providerFuture.get()
@@ -119,7 +124,8 @@ internal fun CameraPreview(
                     val selector = CameraSelector.DEFAULT_BACK_CAMERA
                     if (cameraProvider.hasCamera(selector)) {
                         preview.setSurfaceProvider(previewView.surfaceProvider)
-                        // Let CameraX start and stop the preview and capture with the Activity.
+                        // Use the Activity's lifecycle so CameraX starts and stops the preview
+                        // and capture.
                         val camera = cameraProvider.bindToLifecycle(lifecycleOwner, selector, preview, imageCapture)
                         isBound = true
                         cameraInfo = camera.cameraInfo
@@ -133,6 +139,8 @@ internal fun CameraPreview(
                 }
             }
         }, ContextCompat.getMainExecutor(context))
+        // Opening the photo or catalog removes the preview. Unbind preview and capture and
+        // remove the listeners.
         onDispose {
             disposed = true
             isBound = false
@@ -157,6 +165,8 @@ internal fun CameraPreview(
                 modifier = Modifier.fillMaxSize(),
                 update = { it.setBackgroundColor(previewBackground.toArgb()) },
             )
+            // Wait for the camera feed before showing the guide or turning on the capture
+            // button.
             if (isStreaming) {
                 CardScanGuide(Modifier.fillMaxSize())
             } else {
@@ -180,6 +190,7 @@ internal fun CameraPreview(
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
+                    // Warn when it is dark, but still let the user take the photo.
                     if (lightState.isLowLight || isStreaming && !state.hasCaptureError) {
                         Text(
                             stringResource(if (lightState.isLowLight) R.string.camera_low_light else R.string.camera_align_card),
@@ -192,18 +203,22 @@ internal fun CameraPreview(
             onPrimaryAction = {
                 scope.launch {
                     val request = viewModel.beginCapture() ?: return@launch
-                    // The camera can stop while the ViewModel creates the output file.
+                    // The camera can stop while the ViewModel makes a file for the photo.
                     if (!isBound || !isStreaming ||
                         !lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
                     ) {
                         viewModel.cancelPendingCapture()
                         return@launch
                     }
+                    // Read the display rotation before taking the photo. The phone may have
+                    // turned since opening the camera.
                     imageCapture.targetRotation = previewView.display?.rotation ?: Surface.ROTATION_0
                     try {
                         imageCapture.takePicture(
                             ImageCapture.OutputFileOptions.Builder(request.file).build(),
                             ContextCompat.getMainExecutor(context),
+                            // Send the same request back on success or error so the ViewModel
+                            // knows which file it belongs to.
                             object : ImageCapture.OnImageSavedCallback {
                                 override fun onImageSaved(output: ImageCapture.OutputFileResults) {
                                     viewModel.photoCaptured(request)
@@ -224,6 +239,7 @@ internal fun CameraPreview(
     }
 }
 
+// The guide helps line up the card. The photo still uses the whole frame.
 @Composable
 private fun CardScanGuide(modifier: Modifier) {
     Canvas(modifier) {

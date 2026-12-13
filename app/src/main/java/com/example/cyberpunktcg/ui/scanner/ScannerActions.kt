@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.cyberpunktcg.R
 
+// Share the buttons across scanner screens so manual search is always easy to find.
 @Composable
 internal fun ScannerActions(
     primaryLabel: String,
@@ -38,6 +39,7 @@ internal fun ScannerActions(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         BoxWithConstraints(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
+            // Put the buttons one below the other when there is not enough room side by side.
             val fitSideBySide = maxWidth >= 408.dp * LocalDensity.current.fontScale
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (status != null) status()

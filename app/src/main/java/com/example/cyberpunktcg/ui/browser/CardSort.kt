@@ -2,6 +2,7 @@ package com.example.cyberpunktcg.ui.browser
 
 import com.example.cyberpunktcg.data.model.BrowsableCard
 
+// These are the ways users can sort cards in the browser.
 internal enum class CardSortField {
     NAME,
     COST,
@@ -11,11 +12,13 @@ internal enum class CardSortField {
     TYPE,
 }
 
+// Store up or down separately so it can change without picking a new sort field.
 internal enum class SortDirection {
     ASCENDING,
     DESCENDING,
 }
 
+// Sort cards from Collection and decks the same way, even with missing stats.
 internal fun <T : BrowsableCard> sortCards(
     cards: List<T>,
     field: CardSortField,
@@ -34,7 +37,7 @@ internal fun <T : BrowsableCard> sortCards(
         CardSortField.COLOR -> compareBy(numberOrder) { it.color.ordinal }
         CardSortField.TYPE -> compareBy(numberOrder) { it.type.ordinal }
     }
-    // Keep equal values predictable in either direction, including after filtering.
+    // Break ties by name, then ID. Keep the same tie order when the main sort is reversed.
     return cards.sortedWith(
         comparator.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }.thenBy { it.id },
     )

@@ -24,7 +24,7 @@ import com.example.cyberpunktcg.R
 import com.example.cyberpunktcg.ui.browser.CardBrowser
 import com.example.cyberpunktcg.ui.browser.CardBrowserViewModel
 
-// Uses one set of browser filters for both tabs while keeping their scroll positions separate.
+// Both tabs share the filters. Each has its own scroll position.
 @Composable
 internal fun CollectionScreen(
     state: CollectionUiState,
@@ -59,6 +59,7 @@ internal fun CollectionScreen(
             ) { Text(stringResource(R.string.collection_owned)) }
         }
         Box(Modifier.weight(1f)) {
+            // Save each grid by tab so switching tabs keeps their scroll positions apart.
             grids.SaveableStateProvider(ownedOnly) {
                 if (ownedOnly) {
                     OwnedCards(state, browser, onOpenPrinting, onChangeQuantity, onRetry)
@@ -72,6 +73,7 @@ internal fun CollectionScreen(
     }
 }
 
+// Read Owned from Room. This includes editions no longer in the catalog file.
 @Composable
 private fun OwnedCards(
     state: CollectionUiState,
@@ -97,8 +99,9 @@ private fun OwnedCards(
         return
     }
 
-    // Filter and sort by the shared card data, then show each owned printing separately.
+    // Search and sort by card, then show its owned editions one by one.
     val browserState = browser.uiState
+    // Update the list when counts change, even if the filters stay the same.
     val visible = remember(owned, browser, browserState) {
         browser.visibleCards(owned.values.map { it.first().card })
             .flatMap { owned.getValue(it.id) }

@@ -47,6 +47,7 @@ import com.example.cyberpunktcg.ui.components.LegendArtworkPreview
 import com.example.cyberpunktcg.ui.components.cardStat
 import com.example.cyberpunktcg.ui.theme.LegacyNavigationBarScrim
 
+// Show the selected Legends in order. Tap to open one or use the button to remove it.
 @Composable
 internal fun DeckEditorLegends(
     legendIds: List<String>,
@@ -110,7 +111,7 @@ internal fun DeckEditorLegends(
     }
 }
 
-// Show owned Legends and use the editor's eligibility check to enable each selection.
+// List only owned Legends. The editor checks for a free slot and a name not already used.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DeckEditorLegendPicker(
@@ -124,6 +125,7 @@ internal fun DeckEditorLegendPicker(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
+        // On older Android versions, set a dark navigation bar for the sheet.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             val view = LocalView.current
             SideEffect {

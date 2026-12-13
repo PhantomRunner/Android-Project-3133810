@@ -4,6 +4,7 @@ import com.example.cyberpunktcg.data.model.Card
 import com.example.cyberpunktcg.data.model.CardColor
 import com.example.cyberpunktcg.data.model.CardType
 
+// Sample cards for all four types. The app reads the real collection from Room.
 object DemoCards {
     val cards: List<Card> = listOf(
         Card(

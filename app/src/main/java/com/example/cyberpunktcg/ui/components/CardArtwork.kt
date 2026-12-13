@@ -14,11 +14,12 @@ import com.example.cyberpunktcg.R
 import com.example.cyberpunktcg.data.local.collection.COLLECTION_ASSET_DIRECTORY
 import java.io.File
 
-// Load artwork from the bundled assets and show the same placeholder for missing or unreadable images.
+// Load card art from the app. Show a placeholder if the image is missing or cannot open.
 @Composable
 internal fun CardArtwork(path: String?, modifier: Modifier) {
     val placeholder = painterResource(R.drawable.card_art_placeholder)
     val assetUri = path?.let { Uri.fromFile(File("/android_asset/$COLLECTION_ASSET_DIRECTORY/$it")) }
+    // Pass the image path to Coil. The tile shows a placeholder while it loads.
     val artworkPainter = rememberAsyncImagePainter(
         model = assetUri,
         contentScale = ContentScale.Fit,
@@ -39,4 +40,5 @@ internal fun CardArtwork(path: String?, modifier: Modifier) {
     )
 }
 
+// Use a dash for a missing stat so a real zero stays visible.
 internal fun Int?.cardStat(): String = this?.toString() ?: "—"

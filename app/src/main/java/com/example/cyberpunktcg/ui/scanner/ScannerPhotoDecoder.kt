@@ -7,21 +7,24 @@ import android.media.ExifInterface
 import java.io.File
 import java.io.IOException
 
+// Turn the photo upright for review and text reading. Each caller sets a size limit.
 internal fun decodeScannerPhoto(photo: File, maxSide: Int): Bitmap {
     require(maxSide > 0)
     val path = photo.absolutePath
-    // Read the size first so large photos can be sampled down during decoding.
+    // Read the width and height first to see how much smaller the bitmap can be.
     val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(path, options)
     if (options.outWidth <= 0 || options.outHeight <= 0) throw IOException("Unreadable photograph")
 
+    // Use a sample size of 1, 2, 4 and so on. Android can then load a smaller bitmap from the
+    // start.
     val longestSide = maxOf(options.outWidth, options.outHeight)
     var sampleSize = 1
     while (longestSide > maxSide.toLong() * sampleSize) sampleSize *= 2
     options.inJustDecodeBounds = false
     options.inSampleSize = sampleSize
 
-    // Use the photo's EXIF metadata to apply its saved rotation and mirroring.
+    // Read the EXIF tag to see whether to turn or flip the photo.
     val orientation = ExifInterface(path).getAttributeInt(
         ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL,
     )
@@ -37,6 +40,7 @@ internal fun decodeScannerPhoto(photo: File, maxSide: Int): Bitmap {
     }
 
     val bitmap = BitmapFactory.decodeFile(path, options) ?: throw IOException("Unable to decode photograph")
+    // Keep the bitmap if it is already upright. If we make a new one, free the old one.
     if (matrix.isIdentity) return bitmap
     return try {
         Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)

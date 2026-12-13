@@ -10,13 +10,14 @@ import com.example.cyberpunktcg.ui.collection.CollectionViewModel
 import com.example.cyberpunktcg.ui.theme.setCompanionContent
 import java.io.File
 
-// Hosts a scanner session and connects it to the same Room collection as the main app.
+// Scanner has its own Activity. It saves confirmed cards to the same collection as the main
+// app.
 class ScannerActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val photoDirectory = File(cacheDir, "scanner_photos")
         val collection = ViewModelProvider(this)[CollectionViewModel::class.java]
-        // Pass in the photo folder, text reader and collection actions for this session.
+        // Get the scanner ViewModel from the Activity so it can keep the scan after rotation.
         val factory = viewModelFactory {
             initializer {
                 val repository = CollectionRepository(applicationContext)

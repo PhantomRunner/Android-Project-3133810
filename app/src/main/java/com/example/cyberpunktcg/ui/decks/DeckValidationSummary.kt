@@ -23,7 +23,7 @@ import com.example.cyberpunktcg.domain.DeckValidation
 import com.example.cyberpunktcg.ui.components.labelResId
 import com.example.cyberpunktcg.ui.components.cardStat
 
-// Displays the results calculated by the deck rules so this UI can focus on presenting them.
+// Show what the player can fix. These warnings do not stop them saving a draft.
 @Composable
 internal fun DeckValidationSummary(validation: DeckValidation) {
     val colors = MaterialTheme.colorScheme
@@ -105,6 +105,7 @@ internal fun DeckValidationSummary(validation: DeckValidation) {
     }
 }
 
+// Keep the colour list in the usual app order.
 @Composable
 internal fun DeckAllowedColorsText(validation: DeckValidation) {
     val text = if (validation.allowedColors.isEmpty()) {

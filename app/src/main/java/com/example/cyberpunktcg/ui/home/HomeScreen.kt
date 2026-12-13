@@ -50,6 +50,7 @@ import com.example.cyberpunktcg.R
 import com.example.cyberpunktcg.data.model.Card
 import com.example.cyberpunktcg.data.model.Deck
 
+// Show collection counts and recent decks, with a way to open either list.
 @Composable
 internal fun HomeScreen(
     deckCount: Int,
@@ -93,6 +94,8 @@ internal fun HomeScreen(
                     EmptyDecks(onViewAllDecks)
                 } else {
                     recentDecks.forEach { deck ->
+                        // Use the deck ID as a key so each row stays with the right deck when
+                        // the list changes.
                         key(deck.id) {
                             HomeDeckCard(
                                 deck = deck,
@@ -169,6 +172,7 @@ private fun CollectionOverview(
     }
 }
 
+// Put Retry next to the counts if loading fails.
 @Composable
 private fun HomeStatistics(state: HomeStatisticsState, onRetry: () -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -179,6 +183,7 @@ private fun HomeStatistics(state: HomeStatisticsState, onRetry: () -> Unit) {
         R.string.home_owned_editions to statistics?.ownedEditions?.toString(),
     )
     BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // Stack the counts on narrow screens or when the text is large.
         val inlineMetrics = maxWidth >= 280.dp && LocalDensity.current.fontScale <= 1.3f
         Surface(
             shape = MaterialTheme.shapes.medium,
@@ -297,6 +302,7 @@ private fun EmptyDecks(onOpenDecks: () -> Unit) {
     }
 }
 
+// Draw the card shapes in the current theme's colours.
 @Composable
 private fun CollectionIllustration(modifier: Modifier) {
     val colors = MaterialTheme.colorScheme

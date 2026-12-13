@@ -4,14 +4,17 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
+// Keep a card's border colour the same in Light and Dark mode.
 internal val CardFrameRed = Color(0xFFD64550)
 internal val CardFrameYellow = Color(0xFFA67C00)
 internal val CardFrameBlue = Color(0xFF357AC4)
 internal val CardFrameGreen = Color(0xFF27844A)
 
+// Draw behind the system bars. Use a dark background for older navigation bars if needed.
 internal val TransparentSystemBar = Color.Transparent
 internal val LegacyNavigationBarScrim = Color.Black
 
+// Both themes use the same Material colour names, so screens can use them in either mode.
 internal val DarkColors = darkColorScheme(
     primary = Color(0xFF88F3DB),
     onPrimary = Color(0xFF062C25),

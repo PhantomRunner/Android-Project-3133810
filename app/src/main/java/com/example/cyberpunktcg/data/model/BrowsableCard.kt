@@ -1,6 +1,6 @@
 package com.example.cyberpunktcg.data.model
 
-// Search and sorting use these shared fields for both catalog records and deck cards.
+// Keep the fields that both catalog cards and deck cards need for search and sort.
 interface BrowsableCard {
     val id: String
     val name: String

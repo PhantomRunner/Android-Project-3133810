@@ -49,7 +49,7 @@ private val tabByRoute = AppDestination.entries
     .filterNot { it == AppDestination.Scanner }
     .associate { it.route to it.mainTab }
 
-// Connects each route to a screen and passes in the data and actions it needs.
+// Use route IDs to find the right data. Pass screens the actions they need.
 @Composable
 internal fun AppNavHost(
     navController: NavHostController,
@@ -61,8 +61,9 @@ internal fun AppNavHost(
     onTabSelected: (AppDestination) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Run deck writes from click callbacks in a coroutine tied to this navigation host.
+    // Start database writes from button clicks in the navigation host's coroutine scope.
     val scope = rememberCoroutineScope()
+    // Go back to the deck list if it is in the back stack. Open it if it is missing.
     val onBackToDecks: () -> Unit = {
         if (!navController.popBackStack(AppDestination.Decks.route, false)) {
             navController.navigate(AppDestination.Decks.route) { launchSingleTop = true }
@@ -83,13 +84,16 @@ internal fun AppNavHost(
             val home: HomeViewModel = viewModel(factory = factory)
             val statistics by home.state.collectAsStateWithLifecycle()
             val decks = decksViewModel.decks
-            // Room returns decks in creation order, so show the newest saved ones first.
+            // Room gives us the oldest decks first. Reverse the last few to show the newest on
+            // Home.
             val recentDecks = decks.takeLast(3).asReversed()
             val legendsByDeck = recentDecks.associate { deck ->
                 deck.id to deck.legendIds.mapNotNull { id ->
                     decksViewModel.legends.firstOrNull { it.id == id }
                 }
             }
+            // This Home button should open the deck list even if that tab last showed a detail
+            // screen.
             val onViewAllDecks: () -> Unit = {
                 onTabSelected(AppDestination.Decks)
                 navController.popBackStack(AppDestination.Decks.route, false)
@@ -124,6 +128,8 @@ internal fun AppNavHost(
                 onCreateDeck = { name ->
                     scope.launch {
                         val deck = decksViewModel.createDeck(name)
+                        // Saving can finish after the user switches tabs. Open the editor only
+                        // if they are still here.
                         if (deck != null && navController.currentDestination?.route == AppDestination.Decks.route) {
                             navController.navigate(deckEditorRoute(deck.id)) {
                                 launchSingleTop = true
@@ -142,7 +148,7 @@ internal fun AppNavHost(
             decksViewModel = decksViewModel,
             arguments = listOf(navArgument("deckId") { type = NavType.StringType }),
         ) { entry ->
-            // The route carries an ID. The shared ViewModel provides the latest draft.
+            // Use the deck ID to get the latest draft from the shared ViewModel.
             val deckId = entry.arguments?.getString("deckId")
             val deck = decksViewModel.editingDeck(deckId)
             DeckEditorScreen(
@@ -177,7 +183,7 @@ internal fun AppNavHost(
             val deck = decksViewModel.editingDeck(deckId)
 
 
-            // Keep this browser's filters with the editor entry across visits to Add cards.
+            // Keep the Add Cards filters with the editor so they are there next time it opens.
             val browserOwner = remember(entry, deckId) {
                 if (deckId != null && decksViewModel.findDeck(deckId) != null) {
                     navController.getBackStackEntry(deckEditorRoute(deckId))
@@ -234,6 +240,7 @@ internal fun AppNavHost(
                 DeckNotFoundScreen(onBackToDecks)
             } else {
                 val cardId = entry.arguments?.getString("cardId")
+                // Show the card only if it is still in the open deck.
                 val card = decksViewModel.findCard(cardId)?.takeIf { card ->
                     card.id in deck.legendIds || deck.items.any { it.cardId == card.id }
                 }
@@ -241,7 +248,8 @@ internal fun AppNavHost(
             }
         }
         composable(AppDestination.Scanner.route) { entry ->
-            // Older saved tasks can restore the in-app Scanner route.
+            // Android may restore the old Scanner route. Close it because Scanner now has its
+            // own Activity.
             LaunchedEffect(entry) { navController.popBackStack() }
         }
         composable(AppDestination.Settings.route) {
@@ -257,6 +265,7 @@ internal fun AppNavHost(
     }
 }
 
+// Use a short fade between tabs and a longer one within a tab.
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.fadeDurationMillis(): Int {
     val initialTab = tabByRoute[initialState.destination.route]
     val targetTab = tabByRoute[targetState.destination.route]
@@ -267,7 +276,7 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.fadeDurationMillis
     }
 }
 
-// Give screens that use deck data the same loading and error UI.
+// Share the same loading and error screens for routes that need deck data.
 private fun NavGraphBuilder.deckDestination(
     destination: AppDestination,
     decksViewModel: DecksViewModel,

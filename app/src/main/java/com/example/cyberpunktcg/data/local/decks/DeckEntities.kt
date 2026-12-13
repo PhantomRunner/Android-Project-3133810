@@ -10,6 +10,7 @@ import com.example.cyberpunktcg.data.local.collection.CardEntity
 import com.example.cyberpunktcg.data.model.Deck
 import com.example.cyberpunktcg.data.model.DeckItem
 
+// Save the name and creation time even when the deck has no cards.
 @Entity(tableName = "decks")
 internal data class DeckEntity(
     @PrimaryKey val id: String,
@@ -26,6 +27,7 @@ internal data class DeckEntity(
     ],
     indices = [Index("cardId")],
 )
+// Store a Legend once per deck and keep its place in the Legend list.
 internal data class DeckLegendEntity(val deckId: String, val cardId: String, val position: Int)
 
 @Entity(
@@ -37,13 +39,17 @@ internal data class DeckLegendEntity(val deckId: String, val cardId: String, val
     ],
     indices = [Index("cardId")],
 )
+// Each Main card has a count and a position within its deck.
 internal data class DeckItemEntity(val deckId: String, val cardId: String, val quantity: Int, val position: Int)
 
+// Room joins the deck with its Legend and Main lists for the repository.
 internal data class StoredDeck(
     @Embedded val deck: DeckEntity,
     @Relation(parentColumn = "id", entityColumn = "deckId") val legends: List<DeckLegendEntity>,
     @Relation(parentColumn = "id", entityColumn = "deckId") val items: List<DeckItemEntity>,
 ) {
+    // Room can return the cards in any order. Use the saved positions to put them back in
+    // order.
     fun toDeck(): Deck = Deck(
         id = deck.id,
         name = deck.name,

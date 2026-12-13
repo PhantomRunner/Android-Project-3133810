@@ -30,7 +30,7 @@ import com.example.cyberpunktcg.R
 import com.example.cyberpunktcg.data.model.ThemeMode
 import com.example.cyberpunktcg.sensors.LightSensorState
 
-// Shows the current theme choice and sends selection changes back to the caller.
+// Send the theme choice to the Activity so it can update the whole screen.
 @Composable
 internal fun SettingsScreen(
     themeMode: ThemeMode,
@@ -78,6 +78,7 @@ internal fun SettingsScreen(
                     )
                 }
             }
+            // Only show the light reading when Auto is on.
             if (themeMode == ThemeMode.AUTO && light != null) {
                 Text(
                     text = when {
@@ -113,6 +114,7 @@ private fun ThemeOption(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // Make the whole row one choice. The radio button just shows whether it is selected.
         RadioButton(selected = selected, onClick = null)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(label, style = MaterialTheme.typography.titleMedium, color = titleColor)

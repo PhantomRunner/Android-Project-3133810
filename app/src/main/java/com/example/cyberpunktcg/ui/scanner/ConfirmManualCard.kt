@@ -27,7 +27,7 @@ import com.example.cyberpunktcg.ui.collection.PrintingLabel
 import com.example.cyberpunktcg.ui.collection.QuantitySaveError
 import com.example.cyberpunktcg.ui.components.CardArtworkFrame
 
-// Show the exact printing before saving and disable both actions while the write runs.
+// Show the chosen edition before saving. Turn off both buttons while the save runs.
 @Composable
 internal fun ConfirmManualCard(
     state: ManualAddState.Confirming,
@@ -73,6 +73,8 @@ internal fun ConfirmManualCard(
                     }
                 }
             }
+            // Keep the edition on screen for both errors. Say whether the count is full or the
+            // save failed.
             when (state.error) {
                 ManualAddError.SAVE_FAILED -> QuantitySaveError()
                 ManualAddError.QUANTITY_LIMIT -> Text(

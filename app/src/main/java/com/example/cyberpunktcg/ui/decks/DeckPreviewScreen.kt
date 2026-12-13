@@ -39,7 +39,7 @@ import com.example.cyberpunktcg.sensors.ShakeEffect
 import com.example.cyberpunktcg.ui.components.CardBrowserPreview
 import kotlinx.coroutines.flow.Flow
 
-// Shows a read-only preview of the current draft, including edits that are still in memory.
+// Show the latest draft in Preview, including edits that have not been saved.
 @Composable
 internal fun DeckPreviewScreen(
     deck: Deck?,
@@ -57,10 +57,11 @@ internal fun DeckPreviewScreen(
         return
     }
     val selectedLegends = deck.legendIds.mapNotNull { id -> legends.firstOrNull { it.id == id } }
+    // Show cards in Preview order and keep the count for each card.
     val selectedMain = previewItems.mapNotNull { item ->
         mainCards.firstOrNull { it.id == item.cardId }?.let { card -> card to item.quantity }
     }
-    // Shuffling is available only when at least two different Main cards are displayed.
+    // Allow Shuffle only when there are two or more different Main cards to show.
     ShakeEffect(
         events = shakeEvents,
         enabled = accelerometerAvailable && selectedMain.size > 1,
@@ -70,6 +71,7 @@ internal fun DeckPreviewScreen(
     BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val contentWidth = maxWidth.coerceAtMost(820.dp)
         val spacing = 12.dp
+        // Fit the tiles to the screen and make them wider for larger text.
         val columnCount = ((contentWidth - 40.dp + spacing) / (150.dp * fontScale + spacing)).toInt().coerceIn(1, 4)
         LazyVerticalGrid(
             columns = GridCells.Fixed(columnCount),

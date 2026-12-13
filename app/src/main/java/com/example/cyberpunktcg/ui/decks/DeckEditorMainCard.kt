@@ -19,6 +19,7 @@ import com.example.cyberpunktcg.data.model.Card
 import com.example.cyberpunktcg.domain.DeckValidation
 import com.example.cyberpunktcg.ui.components.CardArtworkFrame
 
+// Put each colour or RAM warning on the card it applies to.
 @Composable
 internal fun DeckEditorMainCard(
     card: Card,

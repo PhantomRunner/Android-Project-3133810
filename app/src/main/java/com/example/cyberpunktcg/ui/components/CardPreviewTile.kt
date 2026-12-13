@@ -23,6 +23,7 @@ import com.example.cyberpunktcg.R
 import com.example.cyberpunktcg.data.model.Card
 import com.example.cyberpunktcg.ui.theme.frameColor
 
+// Use the same tile with or without a tap action.
 @Composable
 internal fun CardPreviewTile(card: Card, onClick: (() -> Unit)? = null, modifier: Modifier = Modifier) {
     val border = BorderStroke(2.dp, card.color.frameColor)
@@ -37,6 +38,7 @@ internal fun CardPreviewTile(card: Card, onClick: (() -> Unit)? = null, modifier
 @Composable
 private fun PreviewContent(card: Card) {
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        // Give titles and stats more room in narrow tiles so the rows line up.
         val alignRows = maxWidth < 240.dp
         Column(
             modifier = Modifier.fillMaxWidth().padding(8.dp),

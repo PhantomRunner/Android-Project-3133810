@@ -46,7 +46,7 @@ import com.example.cyberpunktcg.data.model.Card
 import com.example.cyberpunktcg.data.model.Deck
 import com.example.cyberpunktcg.domain.DeckValidation
 
-// Displays the current deck and sends edits, navigation and save actions back through callbacks.
+// Show the current draft. Send name and card changes to the ViewModel.
 @Composable
 internal fun DeckEditorScreen(
     deck: Deck?,
@@ -68,22 +68,23 @@ internal fun DeckEditorScreen(
     onSaveDraft: () -> Unit,
     onBackToDecks: () -> Unit,
 ) {
-    // Use the same unsaved-changes check for Android Back and the top bar's back button.
+    // Check for unsaved edits from both the Android Back button and the top bar.
     BackHandler(onBack = onBack)
     if (deck == null) {
         DeckNotFoundScreen(onBackToDecks)
         return
     }
     val focusManager = LocalFocusManager.current
-    // Keep these display choices across rotation and reset them if the editor switches decks.
+    // Keep these choices after rotation. Start again for a different deck.
     var showLegendPicker by rememberSaveable(deck.id) { mutableStateOf(false) }
     var showChecks by rememberSaveable(deck.id) { mutableStateOf(false) }
     val gridState = rememberLazyGridState()
-    // A deck stores IDs and counts. Look up the card details needed to draw the tiles.
+    // Use the stored IDs to find the card details for each tile.
     val selectedMain = deck.items.mapNotNull { item ->
         mainCards.firstOrNull { it.id == item.cardId }?.let { card -> card to item.quantity }
     }
     val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    // Use the same Save and Preview buttons at the bottom or inside the grid.
     val draftActions: @Composable () -> Unit = {
         DeckDraftActions(
             hasUnsavedChanges = hasUnsavedChanges,
@@ -103,6 +104,8 @@ internal fun DeckEditorScreen(
         contentAlignment = Alignment.TopCenter,
     ) {
         val contentWidth = maxWidth.coerceAtMost(820.dp)
+        // Put the buttons in the grid if the keyboard or large text leaves too little room
+        // below.
         val pinActions = maxHeight >= 360.dp * fontScale
         val spacing = 12.dp
         Column(modifier = Modifier.widthIn(max = contentWidth).fillMaxSize()) {
@@ -129,6 +132,7 @@ internal fun DeckEditorScreen(
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                             keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                         )
+                        // When the buttons are in the grid, they scroll with the name field.
                         if (!pinActions) draftActions()
                     }
                 }
@@ -149,6 +153,7 @@ internal fun DeckEditorScreen(
                             }
                         }
                     }
+                    // Keep the warning label visible. Show the full list of checks when asked.
                     if (showChecks) {
                         item(key = "checks_details", span = { GridItemSpan(maxLineSpan) }) {
                             DeckValidationSummary(validation)
@@ -222,6 +227,7 @@ internal fun DeckEditorScreen(
             }
         }
     }
+    // Show the current owned Legends and check the draft when the user picks one.
     if (showLegendPicker) {
         DeckEditorLegendPicker(
             ownedLegends = ownedLegends,
@@ -236,6 +242,7 @@ internal fun DeckEditorScreen(
     }
 }
 
+// Preview stays available. Save needs a name, unsaved edits and no write in progress.
 @Composable
 private fun DeckDraftActions(
     hasUnsavedChanges: Boolean,

@@ -33,7 +33,7 @@ import com.example.cyberpunktcg.ui.components.CardArtworkFrame
 import com.example.cyberpunktcg.ui.components.CardBrowserStats
 import com.example.cyberpunktcg.ui.components.labelResId
 
-// Adds copy controls to the shared browser. The screen receives the draft and its add rules.
+// Show owned Main cards and cards already in the draft. The editor checks what can be added.
 @Composable
 internal fun DeckCardsScreen(
     deck: Deck?,
@@ -64,6 +64,7 @@ internal fun DeckCardsScreen(
         onColorsChange = onColorsChange,
         onSortFieldChange = onSortFieldChange,
         onSortDirectionChange = onSortDirectionChange,
+        // Pick Legends in the editor. They are left out of the Main browser.
         availableTypes = CardType.entries.filter { it != CardType.LEGEND },
         header = {
             Surface(
@@ -96,6 +97,7 @@ internal fun DeckCardsScreen(
             }
         },
         cardContent = { card ->
+            // Show how many copies are in the draft next to how many the player owns.
             val quantity = deck.items.firstOrNull { it.cardId == card.id }?.quantity ?: 0
             val addLabel = stringResource(R.string.add_card_copy, card.name)
             val removeLabel = stringResource(R.string.remove_card_copy, card.name)
@@ -140,6 +142,7 @@ internal fun DeckCardsScreen(
     )
 }
 
+// Put the art and stats above the copy buttons so the player can check them here.
 @Composable
 private fun DeckBrowserCardPreview(card: Card) {
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -37,6 +37,7 @@ private val AppShapes = Shapes(
     extraLarge = RoundedCornerShape(24.dp),
 )
 
+// Use the same shapes and text styles in Light and Dark mode.
 @Composable
 fun CyberpunkTcgTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -50,29 +51,33 @@ fun CyberpunkTcgTheme(
     )
 }
 
-// Both Activities use this setup for Material colors and system bars.
+// Set up the theme and system bars the same way in both Activities.
 internal fun ComponentActivity.setCompanionContent(
     content: @Composable (ThemeViewModel, SensorsViewModel) -> Unit,
 ) {
+    // Get the ViewModels from the Activity so Compose can redraw without making new ones.
     val theme = ViewModelProvider(this)[ThemeViewModel::class.java]
     val sensors = ViewModelProvider(this)[SensorsViewModel::class.java]
     enableEdgeToEdge()
     setContent {
         val mode = theme.mode
-        // Theme selection reads the sensor only in Auto and while the Activity is resumed.
+        // For Auto theme, read the sensor only while the Activity is resumed.
         val light = if (mode == ThemeMode.AUTO) {
             sensors.light.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED).value
         } else null
         val darkTheme = mode.resolveDarkTheme(light?.automaticDarkTheme, isSystemInDarkTheme())
+        // Check which edge has Android's navigation buttons. They can move when the phone
+        // turns.
         val tappableInsets = WindowInsets.tappableElement
         val density = LocalDensity.current
         val direction = LocalLayoutDirection.current
         val buttonBarLeft = tappableInsets.getLeft(density, direction)
         val buttonBarRight = tappableInsets.getRight(density, direction)
         val buttonBarBottom = tappableInsets.getBottom(density)
+        // On newer Android versions, use a dark strip behind the buttons in Light mode.
         val protectNavigationButtons = !darkTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
             (buttonBarLeft > 0 || buttonBarRight > 0 || buttonBarBottom > 0)
-        // Apply the matching system bar styles after Compose has applied the theme.
+        // Use SideEffect to update the Activity's system bars after Compose applies the theme.
         SideEffect {
             enableEdgeToEdge(
                 statusBarStyle = if (darkTheme) {
@@ -91,7 +96,7 @@ internal fun ComponentActivity.setCompanionContent(
             Box(
                 Modifier.fillMaxSize().drawWithContent {
                     drawContent()
-                    // Keep the system's three-button controls legible over the light palette.
+                    // Keep the three navigation buttons easy to see in Light mode.
                     if (protectNavigationButtons) {
                         val backdrop = LightColors.inverseSurface
                         val left = buttonBarLeft.toFloat()

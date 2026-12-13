@@ -33,7 +33,7 @@ import com.example.cyberpunktcg.data.local.collection.CollectionPrinting
 import com.example.cyberpunktcg.ui.browser.CardBrowser
 import com.example.cyberpunktcg.ui.browser.CardBrowserViewModel
 
-// Shows one result per card and lets the caller decide what to do with a chosen edition.
+// Show one tile per card. Collection and Scanner share the same edition picker.
 @Composable
 internal fun CatalogBrowser(
     state: CollectionUiState,
@@ -68,12 +68,13 @@ internal fun CatalogBrowser(
         return
     }
 
-    // Group again only when the printings change. The chosen ID can restore the open picker.
+    // Search by card name, then show all its editions when the user opens the picker.
     val byCard = remember(printings) { printings.groupBy { it.card.id } }
     val browserState = browser.uiState
     val visible = remember(byCard, browser, browserState) {
         browser.visibleCards(byCard.values.map { it.first().card })
     }
+    // Save the card ID so rotation can reopen the picker with the current data from Room.
     var selectedCardId by rememberSaveable { mutableStateOf<String?>(null) }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -108,6 +109,7 @@ internal fun CatalogBrowser(
     }
 }
 
+// Show each edition with either count buttons or a Select button.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun EditionPicker(

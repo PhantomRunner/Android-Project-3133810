@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import com.example.cyberpunktcg.data.model.CardColor
 import com.example.cyberpunktcg.ui.theme.frameColor
 
+// Keep the same card shape and colour border in details and deck previews.
 @Composable
 internal fun CardArtworkFrame(path: String?, color: CardColor, modifier: Modifier = Modifier) {
     OutlinedCard(modifier = modifier, border = BorderStroke(2.dp, color.frameColor)) {

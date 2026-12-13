@@ -7,6 +7,7 @@ import com.example.cyberpunktcg.data.model.Card
 import com.example.cyberpunktcg.ui.collection.CollectionMessage
 import com.example.cyberpunktcg.ui.components.CardDetailsContent
 
+// Find the deck card by ID. If it is gone, show a message.
 @Composable
 internal fun CardDetailsScreen(card: Card?) {
     if (card == null) {

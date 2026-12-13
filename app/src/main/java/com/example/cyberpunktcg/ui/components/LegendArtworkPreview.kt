@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.cyberpunktcg.data.model.Card
 
+// Keep the Legend's name visible even when the art is missing.
 @Composable
 internal fun LegendArtworkPreview(card: Card, modifier: Modifier = Modifier) {
     Column(

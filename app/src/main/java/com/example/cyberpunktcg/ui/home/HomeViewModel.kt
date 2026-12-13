@@ -15,17 +15,23 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
+// Tell Home whether to show loading, card counts or Retry.
 internal sealed interface HomeStatisticsState {
+    // Show dashes until the first counts are ready.
     data object Loading : HomeStatisticsState
+    // All three counts come from the same list of editions.
     data class Ready(val statistics: CollectionStatistics) : HomeStatisticsState
+    // Give Home a way to retry after an error.
     data object Error : HomeStatisticsState
 }
 
-// Turns the collection statistics flow into a loading, ready or error state for Home.
+// The ViewModel reads the counts and handles Retry for Home.
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class HomeViewModel(statisticsSource: Flow<CollectionStatistics>) : ViewModel() {
+    // Give each retry a new number so a failed load can start again.
     private val retryRequests = MutableStateFlow(0L)
-    // Each retry starts collecting the source again. Keep it active briefly across screen changes.
+    // Start reading the counts on each retry. Keep listening for five seconds after Home stops
+    // watching.
     val state = retryRequests.flatMapLatest {
         statisticsSource.map<CollectionStatistics, HomeStatisticsState> { HomeStatisticsState.Ready(it) }
             .onStart { emit(HomeStatisticsState.Loading) }
@@ -39,6 +45,7 @@ internal class HomeViewModel(statisticsSource: Flow<CollectionStatistics>) : Vie
         HomeStatisticsState.Loading,
     )
 
+    // Change the retry number so flatMapLatest starts a new read.
     fun retry() {
         retryRequests.update { it + 1 }
     }

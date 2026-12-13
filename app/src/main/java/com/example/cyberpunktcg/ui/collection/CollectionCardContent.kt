@@ -26,6 +26,7 @@ import com.example.cyberpunktcg.data.local.collection.CollectionPrinting
 import com.example.cyberpunktcg.ui.components.CardBrowserPreview
 import com.example.cyberpunktcg.ui.components.CardDetailsContent
 
+// Show this edition's art in the shared tile. Owned can add count buttons below it.
 @Composable
 internal fun CollectionCardPreview(
     printing: CollectionPrinting,
@@ -45,6 +46,7 @@ internal fun CollectionCardPreview(
     )
 }
 
+// Show which edition is open and how many copies the user owns.
 @Composable
 internal fun CollectionCardDetailsScreen(printing: CollectionPrinting?) {
     if (printing == null) {
@@ -66,6 +68,8 @@ internal fun CollectionCardDetailsScreen(printing: CollectionPrinting?) {
     )
 }
 
+// Show the set and collector number. The picker can also show the variant and finish to tell
+// editions apart.
 @Composable
 internal fun PrintingLabel(
     printing: CollectionPrinting,
@@ -85,7 +89,7 @@ internal fun PrintingLabel(
     }
 }
 
-// Send the printing ID and the requested change to the caller, which owns the quantity.
+// Send each tap as +1 or -1 for that edition. Show the count that comes back from Room.
 @Composable
 internal fun OwnedQuantityControls(printing: CollectionPrinting, onChangeQuantity: (String, Int) -> Unit) {
     val removeLabel = stringResource(R.string.remove_card_copy, printing.card.name)

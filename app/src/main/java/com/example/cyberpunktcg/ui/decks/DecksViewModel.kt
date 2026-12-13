@@ -22,13 +22,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-// Gives Home and the deck screens a common view of saved decks, edits and card availability.
+// Home shows saved decks. The editor keeps its changes in a draft until Save.
 internal class DecksViewModel(private val repository: DeckRepository) : ViewModel() {
     var decks: List<Deck> by mutableStateOf(emptyList())
         private set
 
-    // Keep a separate working copy per deck so switching screens or rotating keeps edits.
-    // These copies stay in memory until saved to Room and are lost if the process ends.
+    // Keep one draft per deck when the user switches screens or rotates.
+    // Unsaved drafts are lost if Android stops the app process.
     private var workingCopies: Map<String, Deck> by mutableStateOf(emptyMap())
     private var previewOrders: Map<String, List<String>> by mutableStateOf(emptyMap())
 
@@ -53,21 +53,23 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
         retry()
     }
 
+    // Restart loading after an error. Leave the current job alone if it is still running.
     fun retry() {
         if (loadJob?.isActive == true) return
         isLoading = true
         loadFailed = false
-        // viewModelScope keeps this collection running across rotation and cancels it
-        // when the ViewModel is cleared.
+        // viewModelScope keeps the job running through rotation and stops it when the ViewModel
+        // is cleared.
         loadJob = viewModelScope.launch {
             try {
                 repository.loadCatalog()
-                // Either flow can refresh the screen, including when ownership changes elsewhere.
+                // Update the screen when either the deck list or the owned cards change.
                 combine(repository.decks, repository.catalog) { saved, catalog -> saved to catalog }
                     .collect { (saved, catalog) ->
                         decks = saved
                         cards = catalog.cards
                         ownedQuantities = catalog.ownedQuantities
+                        // Remove drafts and preview orders for decks no longer in Room.
                         workingCopies = workingCopies.filterKeys { id -> saved.any { it.id == id } }
                         previewOrders = previewOrders.filterKeys { id -> saved.any { it.id == id } }
                         isLoading = false
@@ -85,7 +87,7 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
 
     fun findCard(cardId: String?): Card? = cards.firstOrNull { it.id == cardId }
 
-    // Keep selected cards visible even if ownership drops to zero, so they can still be removed.
+    // Keep cards already in the draft visible at zero owned copies so they can be removed.
     fun selectableMainCards(deckId: String?): List<Card> {
         val selected = editingDeck(deckId)?.items.orEmpty().map { it.cardId }.toSet()
         return mainCards.filter { ownedQuantity(it.id) > 0 || it.id in selected }
@@ -113,7 +115,7 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
 
     fun randomSavedDeckId(): String? = decks.randomOrNull()?.id
 
-    // A shuffle only changes the order shown in Preview. Reuse it while the same cards are present.
+    // Keep the shuffled order while the draft still has the same card IDs.
     fun previewItems(deckId: String?): List<DeckItem> {
         val deck = editingDeck(deckId) ?: return emptyList()
         val order = previewOrders[deck.id] ?: return deck.items
@@ -122,32 +124,36 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
         return deck.items.sortedBy { positions.getValue(it.cardId) }
     }
 
+    // Shuffle what Preview shows. Leave the draft itself in the same order.
     fun shufflePreview(deckId: String?) {
         val deck = editingDeck(deckId) ?: return
         val current = previewItems(deckId).map { it.cardId }
         if (current.size < 2) return
         val shuffled = current.shuffled()
-        // Guarantee visible feedback when random happens to produce the same order.
+        // If the shuffle gives the same order, move the first card to the end.
         val order = if (shuffled == current) current.drop(1) + current.first() else shuffled
         previewOrders = previewOrders + (deck.id to order)
     }
 
-    // Show the working copy if one exists, or start from the saved deck.
+    // Use the draft if there is one. Otherwise show the saved deck.
     fun editingDeck(deckId: String?): Deck? {
         val saved = findDeck(deckId) ?: return null
         return workingCopies[deckId] ?: saved
     }
 
+    // Before going back, compare the draft with the saved deck to see if the player needs a
+    // warning.
     fun hasUnsavedChanges(deckId: String?): Boolean {
         return editingDeck(deckId) != findDeck(deckId)
     }
 
+    // Keep the name as typed in the draft. Check it and trim spaces when saving.
     fun renameDeck(deckId: String, name: String) {
         val deck = editingDeck(deckId) ?: return
         workingCopies = workingCopies + (deckId to deck.copy(name = name))
     }
 
-    // Each slot needs an owned Legend with a name that is still unused in the deck.
+    // The player must own the Legend and its name must be new to the deck.
     fun canAddLegend(deckId: String, cardId: String): Boolean {
         val deck = editingDeck(deckId) ?: return false
         val legend = legends.firstOrNull { it.id == cardId } ?: return false
@@ -156,12 +162,15 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
         return deck.legendIds.size < 3 && legend.name !in selectedNames
     }
 
+    // Check the Legend rules again before adding it, even if the button was enabled.
     fun addLegend(deckId: String, cardId: String) {
         if (!canAddLegend(deckId, cardId)) return
         val deck = editingDeck(deckId) ?: return
         workingCopies = workingCopies + (deckId to deck.copy(legendIds = deck.legendIds + cardId))
     }
 
+    // Leave the Main cards where they are. The editor can warn about cards that lost their
+    // matching Legend colour.
     fun removeLegend(deckId: String, cardId: String) {
         val deck = editingDeck(deckId) ?: return
         workingCopies = workingCopies + (deckId to deck.copy(legendIds = deck.legendIds - cardId))
@@ -171,7 +180,7 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
         return editingDeck(deckId)?.items?.firstOrNull { it.cardId == cardId }?.quantity ?: 0
     }
 
-    // Adding a Main card needs a matching Legend color, room under the copy limit and an owned copy.
+    // To add a Main card, check its Legend colour, the copy limit and the number owned.
     fun canAddCard(deckId: String, cardId: String): Boolean {
         val deck = editingDeck(deckId) ?: return false
         val card = mainCards.firstOrNull { it.id == cardId } ?: return false
@@ -179,7 +188,7 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
         return countCardCopies(deck.items, cards, card) < 3 && cardQuantity(deckId, cardId) < ownedQuantity(cardId)
     }
 
-    // Keep one Main entry per card ID. Adding another copy updates that entry's quantity.
+    // Keep one line per Main card ID. Adding another copy raises its count.
     fun addCard(deckId: String, cardId: String) {
         if (!canAddCard(deckId, cardId)) return
         val deck = editingDeck(deckId) ?: return
@@ -193,7 +202,7 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
         previewOrders = previewOrders - deckId
     }
 
-    // Removing the last copy drops the entry and clears any preview order.
+    // Remove the card at zero copies. Changing the count also resets Preview order.
     fun removeCard(deckId: String, cardId: String) {
         val deck = editingDeck(deckId) ?: return
         val items = deck.items.mapNotNull { item ->
@@ -207,25 +216,30 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
         previewOrders = previewOrders - deckId
     }
 
+    // Check the draft against the latest cards and counts so warnings stay up to date.
     fun validation(deckId: String?): DeckValidation? {
         val deck = editingDeck(deckId) ?: return null
         return validateDeck(deck, cards, ownedQuantities)
     }
 
-    // Save a snapshot of the draft, so the editor can keep any newer edits made while saving.
+    // Save the draft as it was when Save was tapped.
     suspend fun saveDraft(deckId: String): Boolean {
         val deck = editingDeck(deckId) ?: return false
         val name = deck.name.trim()
         if (name.isEmpty()) return false
+        // Write the name without extra spaces. Use the draft as typed to check for later edits.
         val saved = deck.copy(name = name)
         return write {
             if (!repository.saveDeck(saved)) return@write false
             decks = decks.map { if (it.id == deckId) saved else it }
+            // The player can keep editing while Room saves.
+            // Clear the draft only if it still matches what we started saving.
             if (workingCopies[deckId] == deck) workingCopies = workingCopies - deckId
             true
         }
     }
 
+    // After deleting the deck, remove its draft and preview order too.
     suspend fun deleteDeck(deckId: String) {
         write {
             repository.deleteDeck(deckId)
@@ -236,12 +250,13 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
         }
     }
 
+    // Throw away the edits and preview order. Keep the saved deck.
     fun discardChanges(deckId: String) {
         workingCopies = workingCopies - deckId
         previewOrders = previewOrders - deckId
     }
 
-    // Let only one database write run at a time so create, save and delete do not overlap.
+    // Run one database write at a time so create, save and delete cannot overlap.
     private suspend fun write(operation: suspend () -> Boolean): Boolean = writes.withLock {
         isSaving = true
         writeFailed = false

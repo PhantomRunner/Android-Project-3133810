@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import com.example.cyberpunktcg.R
 
+// Let the user flip the order without choosing what to sort by again.
 @Composable
 internal fun CardSortMenu(
     field: CardSortField,

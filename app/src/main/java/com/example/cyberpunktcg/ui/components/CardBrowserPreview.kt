@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.example.cyberpunktcg.R
 import com.example.cyberpunktcg.data.model.BrowsableCard
 
-// Collection and deck preview share this layout. Each screen supplies the action for a tap.
+// Collection and deck preview share the tile. Each decides what a tap does.
 @Composable
 internal fun CardBrowserPreview(
     card: BrowsableCard,
@@ -37,6 +37,7 @@ internal fun CardBrowserPreview(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = MaterialTheme.shapes.medium,
     ) {
+        // The whole tile can open the card when it has no buttons. Otherwise only the top does.
         if (footer == null) {
             CardBrowserPreviewBody(card, subtitle, imagePath, powerLabel, actionLabel, onClick)
         } else {
@@ -103,7 +104,7 @@ private fun CardBrowserPreviewBody(
 
 @Composable
 internal fun CardBrowserStats(card: BrowsableCard, powerLabel: String?, style: TextStyle) {
-    // Some cards have a text power value. Keep it when available and use a dash for unknown stats.
+    // Show the written power value if there is one. Use a dash for a missing stat.
     val unknown = stringResource(R.string.collection_unknown_value)
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),

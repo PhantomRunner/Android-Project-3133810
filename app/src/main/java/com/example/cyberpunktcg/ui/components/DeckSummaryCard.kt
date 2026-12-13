@@ -33,6 +33,7 @@ import com.example.cyberpunktcg.R
 import com.example.cyberpunktcg.data.model.Card
 import com.example.cyberpunktcg.data.model.Deck
 
+// Show the same deck card on Home and My Decks. My Decks also has Share and Delete.
 @Composable
 internal fun DeckSummaryCard(
     deck: Deck,
@@ -54,6 +55,7 @@ internal fun DeckSummaryCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // Use the first Legend's art if the draft has a Legend.
             val leadLegend = legends.firstOrNull()
             if (leadLegend != null) {
                 CardArtworkFrame(leadLegend.imagePath, leadLegend.color, Modifier.width(44.dp))
@@ -106,6 +108,7 @@ internal fun DeckSummaryCard(
                 }
             }
             if (onShare != null || onDelete != null) {
+                // Keep the open menu tied to its deck so it does not move to a different row.
                 var expanded by remember(deck.id) { mutableStateOf(false) }
                 Box {
                     IconButton(onClick = { expanded = true }) {
